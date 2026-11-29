@@ -82,7 +82,7 @@ public class ValidateWorkflowConfig
         }
 
         about.Last.LogDebug(null);
-        return !inMemoryFork.AtLeast(LogLevel.Error).Any();
+        return !inMemoryFork.Any(e => e.Level.IsGreaterThanOrEqual(LogLevel.Error));
     }
 
     private void Invoke(StepConfig step, int index)

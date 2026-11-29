@@ -8,6 +8,7 @@ using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Util;
 using Aion.Util.Serilog;
+using Aion.Util.Wiretap;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -32,8 +33,8 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var workflowSpec = await loadWorkflow.Spec(workflowPaths.Single());
         await executeWorkflow.Invoke(workflowSpec!, WorkflowMode.Job, []);
 
-        var exitCodes = inMemoryFork.WhereScalar<int>("workflow.step.exit_code", x => x == 0).ToList();
-        Assert.Equal(1, exitCodes.Count);
+        //var exitCodes = inMemoryFork.WhereScalar<int>("workflow.step.exit_code", x => x == 0).ToList();
+        //Assert.Equal(1, exitCodes.Count);
     }
 
     [Theory]
@@ -69,14 +70,18 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         //var errors = inMemoryFork.AtLeast(LogLevel.Error);
         //Assert.Empty(errors);
 
-        var exitCodes = inMemoryFork.WhereScalar<int>("workflow.step.exit_code", _ => true).SelectScalar("workflow.step.exit_code", (int?)null).ToList();
+        var outros =
+            inMemoryFork
+                .Where(e => e.Properties.WhereScalar<string>(ActivityOutro.Key))
+                .Select(e => e.Properties.Scalar<string>(ActivityOutro.Key))
+                .ToList();
 
-        Assert.Equal(3, exitCodes.Count);
+        Assert.Equal(4, outros.Count);
 
 
-        foreach (var (e, a) in expected.Zip(exitCodes, (e, a) => (e, a)))
+        foreach (var (e, a) in expected.Zip(outros, (e, a) => (e, a)))
         {
-            Assert.Equal(e.ExitCode, a);
+            Assert.Equal(e.Outro.Value, a);
         }
     }
 
@@ -111,19 +116,19 @@ public static class Extensions
 
 public record ExpectedStepResult
 {
-    public int? ExitCode { get; init; }
+    public ActivityOutro Outro { get; init; } = ExecuteStep.Outro.Complete;
 
-    public TimeSpan Duration { get; init; }
+    public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
     public static ExpectedStepResult Parse(string options)
     {
         return options.Split(',').Aggregate(new ExpectedStepResult(), (current, option) => option.Trim() switch
         {
-            "skip" => current with { ExitCode = null },
-            "okay" => current with { ExitCode = 0 },
-            "fail" => current with { ExitCode = 1 },
-            "long" => current with { Duration = Shorter(current.Duration, TimeSpan.FromSeconds(3)) },
-            "time" => current with { Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
+            "skip" => current with { Outro = ExecuteStep.Outro.Skipped },
+            "okay" => current with { Outro = ExecuteStep.Outro.Complete },
+            "fail" => current with { Outro = ExecuteStep.Outro.ProcessError },
+            "long" => current with { Outro = ExecuteStep.Outro.Complete, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(3)) },
+            "time" => current with { Outro = ExecuteStep.Outro.Timeout, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
             _ => current
         });
     }

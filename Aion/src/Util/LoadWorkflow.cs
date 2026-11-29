@@ -80,7 +80,7 @@ public class LoadWorkflow
                     {
                         Index = index,
                         Name = step.Name,
-                        Enabled = config.Enabled,
+                        Enabled = step.Enabled,
                         FileName = step.FileName,
                         Arguments = [.. step.Arguments.Select(TemplateString.From)],
                         Environment = step.Environment.ToImmutableDictionary(x => x.Key, x => TemplateString.From(x.Value)),

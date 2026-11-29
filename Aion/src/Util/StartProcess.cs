@@ -10,21 +10,17 @@ namespace Aion.Util;
 
 public class StartProcess(ILogger<StartProcess> logger)
 {
-    public async Task<int?> Invoke
+    private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(3);
+
+    public async Task<bool> Invoke
     (
         string fileName,
         string arguments,
         string workingDirectory,
         IDictionary<string, string> environment,
-        TimeSpan timeout,
         CancellationToken cancellationToken = default
     )
     {
-        // core: Set the timeout for the process.
-        // meta: This might throw on timeout out of range, so let's initialize it first.
-        using var timeoutCts = new CancellationTokenSource(timeout);
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
-
         // note: If you run a bash-script on Linux, it is possible that ExitCode can be 255.
         // To fix it, you can try to add the "#!/bin/bash" header to the script.
         using var process = new Process();
@@ -57,28 +53,12 @@ public class StartProcess(ILogger<StartProcess> logger)
         {
             if (process.Start())
             {
-                try
-                {
-                    logger.Internal.With(("process.id", process.Id)).LogInformation
-                    (
-                        "Process '{aion.workflow.process.file_name}' runs with arguments '{aion.workflow.process.arguments}'.",
-                        process.StartInfo.FileName,
-                        process.StartInfo.Arguments
-                    );
-
-                    // util: This is a convenience ready-to-use command for killing the process.
-                    logger.Internal.LogDebug
-                    (
-                        "taskkill /F /FI \"PID eq {aion.workflow.process.id}\" /FI \"SESSION eq {aion.workflow.process.sid}\" /FI \"IMAGENAME eq {aion.workflow.process.image_name}\" /FI \"SERVICES eq false\"",
-                        process.Id,
-                        process.SessionId,
-                        process.ProcessName
-                    );
-                }
-                catch (InvalidOperationException)
-                {
-                    // meta: The process exited before its diagnostic details could be read.
-                }
+                logger.Internal.With(("process.id", process.Id)).LogInformation
+                (
+                    "Process {process.file_name} runs with arguments {process.arguments}.",
+                    process.StartInfo.FileName,
+                    process.StartInfo.Arguments
+                );
 
                 // core: Background processes are not allowed to expect any input. Not respecting the EOF means for them, they're gonna hit the timeout.
                 process.StandardInput.Close();
@@ -87,49 +67,47 @@ public class StartProcess(ILogger<StartProcess> logger)
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
 
-                await process.WaitForExitAsync(linkedCts.Token);
-                await Task.WhenAll(stdOutCompletion.Task, stdErrCompletion.Task).WaitAsync(linkedCts.Token);
+                await process.WaitForExitAsync(cancellationToken);
+                await Task.WhenAll(stdOutCompletion.Task, stdErrCompletion.Task).WaitAsync(cancellationToken);
 
-                return process.ExitCode;
+                logger.Internal.LogInformation("Process {process.id} exit-code: {process.exit_code:l}.", process.StartInfo.FileName, process.ExitCode);
+
+                return process.ExitCode == 0;
             }
         }
         catch (OperationCanceledException)
         {
-            if (timeoutCts.IsCancellationRequested)
-            {
-                logger.Internal.LogWarning("Process {workflow.process.id} times out after {workflow.process.timeout_s} s.", process.Id, timeout.TotalSeconds);
-            }
+            logger.Internal.LogWarning("Process {process.id:l} cancelled.", process.Id);
 
-            var graceTimeout = TimeSpan.FromSeconds(10);
             try
             {
                 if (!process.HasExited)
                 {
                     process.Kill(entireProcessTree: true);
                     // core: Let's give the process a chance to exit.
-                    logger.Internal.LogDebug("Waiting {workflow.process.kill_timeout_s} s for process {workflow.process.id} to exit.", graceTimeout.TotalSeconds, process.Id);
-                    using var cleanupCts = new CancellationTokenSource(graceTimeout);
-                    await process.WaitForExitAsync(cleanupCts.Token);
-                    logger.Internal.LogInformation("Process {workflow.process.id} was killed.", process.Id);
+                    logger.Internal.LogDebug("Waiting {process.kill_timeout_s:N0} s for process {process.id:l} to exit.", KillTimeout.TotalSeconds, process.Id);
+                    using var killCtc = new CancellationTokenSource(KillTimeout);
+                    await process.WaitForExitAsync(killCtc.Token);
+                    logger.Internal.LogDebug("Process {process.id} was killed.", process.Id);
                 }
             }
             catch (OperationCanceledException)
             {
-                logger.Internal.LogWarning("Process {workflow.process.id} termination could not be confirmed within {workflow.process.kill_timeout_s} s after the kill request.", process.Id, graceTimeout.TotalSeconds);
+                logger.Internal.LogWarning("Process {process.id} could not be be killed within {process.kill_timeout_s} s.", process.Id, KillTimeout.TotalSeconds);
             }
             catch (InvalidOperationException) when (process.HasExited)
             {
-                logger.Internal.LogInformation("Process {workflow.process.id} had already exited.", process.Id);
+                logger.Internal.LogDebug("Process {process.id} had already exited.", process.Id);
             }
             catch (Exception ex)
             {
-                logger.Internal.LogError(ex, "Unable to kill process {workflow.process.id}.", process.Id);
+                logger.Internal.LogError(ex, "Unable to kill process {process.id}.", process.Id);
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
+            throw;
         }
 
-        return null;
+        return false;
     }
 
     // util: Let's not write this code twice...
@@ -145,8 +123,8 @@ public class StartProcess(ILogger<StartProcess> logger)
         {
             switch (consoleStreamType)
             {
-                case ConsoleStreamType.StdOut: logger.Baseline.LogInformation("{StdOut}: {workflow.process.stdout}", consoleStreamType, e.Data); break;
-                case ConsoleStreamType.StdErr: logger.Baseline.LogError("{StdErr}: {workflow.process.stderr}", consoleStreamType, e.Data); break;
+                case ConsoleStreamType.StdOut: logger.Baseline.LogInformation("{StdOut}: {process.stdout}", consoleStreamType, e.Data); break;
+                case ConsoleStreamType.StdErr: logger.Baseline.LogError("{StdErr}: {process.stderr}", consoleStreamType, e.Data); break;
             }
         }
     }

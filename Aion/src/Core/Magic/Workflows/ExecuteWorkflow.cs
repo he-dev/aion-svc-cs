@@ -35,21 +35,20 @@ public class ExecuteWorkflow
         ]);
         about.Zero.LogDebug(null);
 
-        using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         switch (mode)
         {
             case WorkflowMode.Job:
                 if (!workflow.Enabled)
                 {
-                    about.Tick.LogError("Workflow '{workflow.name}' is disabled.", workflow.Name);
-                    await cancellationTokenSource.CancelAsync();
+                    about.Tick.LogError("Workflow '{workflow.name}' is {workflow.status}.", workflow.Name, "disabled");
+                    return;
                 }
 
                 if (workflow.Steps.Count == 0)
                 {
-                    about.Tick.LogError("Workflow '{workflow.name}' has no steps.", workflow.Name);
-                    await cancellationTokenSource.CancelAsync();
+                    about.Tick.LogError("Workflow '{workflow.name}' is {workflow.status}.", workflow.Name, "empty");
+                    return;
                 }
 
                 break;
@@ -59,8 +58,6 @@ public class ExecuteWorkflow
                 // core: There is nothing to handle in this case.
                 break;
         }
-
-        cancellationTokenSource.Token.ThrowIfCancellationRequested();
 
         var variables = ImmutableList<IVariableGroup>.Empty.AddRange
         ([
@@ -88,41 +85,49 @@ public class ExecuteWorkflow
         {
             if (customSteps.Count > 0)
             {
-                about.Tick.LogInformation("Executing custom steps: {workflow.steps}.", customSteps);
+                about.Tick.LogDebug("Executing custom steps: {workflow.steps}.", customSteps);
 
                 foreach (var name in customSteps)
                 {
-                    cancellationTokenSource.Token.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     if (workflow.Steps.SingleOrDefault(s => name.Equals(s.Name, StringComparison.InvariantCultureIgnoreCase)) is { } step)
                     {
-                        await executeStep.AsProcess(step with { Enabled = true }, variables, cancellationTokenSource.Token);
+                        await executeStep.AsProcess(step with { Enabled = true }, variables, cancellationToken);
                     }
                     else
                     {
-                        about.Tick.LogInformation("Skipping step {workflow.step.name} because it does not exist.", name);
+                        about.Tick.LogError("Skipping step '{workflow.step.name}' because it does not exist.", name);
                     }
                 }
             }
             else
             {
-                about.Tick.LogInformation("Executing default steps.");
+                about.Tick.LogDebug("Executing default steps.");
 
                 foreach (var step in workflow.Steps)
                 {
-                    cancellationTokenSource.Token.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     await executeStep.AsProcess(step, variables, cancellationToken);
                 }
             }
 
-            about.Last.LogInformation("Workflow '{@workflow.name}' completes in {activity.duration_ms:N0} ms.");
+            about.Last.With(("workflow.status", "complete")).LogInformation("Workflow '{workflow.name}' is {workflow.status} in {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException)
         {
-            about.Last.LogError("Workflow '{@workflow.name}' canceled after {activity.duration_ms:N0} ms.");
+            about.Last.With(("workflow.status", "canceled")).LogError("Workflow '{workflow.name}' is {workflow.status} after {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.LogError(ex, "Workflow '{@workflow.name}' fails after {activity.duration_ms:N0} ms.");
+            about.Last.With(("workflow.status", "failed")).LogError(ex, "Workflow '{workflow.name}' has {workflow.status} after {activity.duration_ms:N0} ms.");
         }
+    }
+
+    public enum Outro
+    {
+        Disabled,
+        Complete,
+        Cancelled,
+        Failed,
     }
 }

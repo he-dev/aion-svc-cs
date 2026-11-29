@@ -45,7 +45,7 @@ public class ValidateWorkflowConfigDefaultTest(TestWebApplication testApp) : ICl
         var profile = new WorkflowConfigDefault { Logger = "fake-28-days" };
         Assert.False(validateWorkflowProfile.That(profile));
 
-        var errors = inMemoryFork.AtLeast(LogLevel.Error).ToList();
+        var errors = inMemoryFork.Where(e => e.Level.IsGreaterThanOrEqual(LogLevel.Error)).ToList();
         Assert.Equal(1, errors.Count);
 
         var profileIssue = errors[0].Properties.ScalarOrDefault<string>("workflow.profile.issue");

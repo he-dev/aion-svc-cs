@@ -81,11 +81,10 @@ public static class WorkflowsEndpoint
 
         var results =
             inMemoryFork
-                //.WhereProperty("activity.channel", Channel.Official.Value)
-                .AtLeast(LogLevel.Information)
+                .Where(e => e.Level.IsGreaterThanOrEqual(LogLevel.Information))
                 .GroupBy
                 (
-                    e => e.GetScalarOrDefault<string>("workflow.name") ?? "(other)",
+                    e => e.Properties.ScalarOrDefault<string>("workflow.name") ?? "(other)",
                     e => e, (workflow, events) => new { workflow, events = events.Format("{Level:u3} [{activity.event}] {Message:lj}").ToList() }
                 )
                 .ToList();

@@ -54,8 +54,7 @@ public class CreateWorkflowSummary
             {
                 var logs =
                     inMemoryFork
-                        .AtLeast(LogLevel.Information)
-                        //.WhereProperty("content", Content.Baseline)
+                        .Where(e => e.Level.IsGreaterThanOrEqual(LogLevel.Information))
                         .Format("{Level:u3} [{activity.event}] {Message:lj}")
                         .ToList();
 

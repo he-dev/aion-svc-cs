@@ -7,6 +7,7 @@ using Aion.Data;
 using Aion.Data.Specs;
 using Aion.Util;
 using Aion.Util.Dotnet;
+using Aion.Util.Wiretap;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 
@@ -18,19 +19,19 @@ public class ExecuteStep
     StartProcess startProcess
 )
 {
-    public async Task<bool> AsProcess(StepSpec step, ImmutableList<IVariableGroup> variables, CancellationToken cancellationToken = default)
+    public async Task AsProcess(StepSpec step, ImmutableList<IVariableGroup> variables, CancellationToken cancellationToken = default)
     {
         using var about = logger.Baseline.BeginScopeAbout<ExecuteStep>
         ([
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
         ]);
-        about.Zero.LogInformation("Step {workflow.step.index} is enabled: {workflow.step.enabled}.", step.Index, step.Enabled);
+        about.Zero.LogInformation("Step {workflow.step.index:l} executing...", step.Index);
 
         if (!step.Enabled)
         {
-            about.Last.LogInformation("Step {workflow.step.index} is disabled.");
-            return false;
+            about.Last.With(Outro.Skipped).LogInformation("Step {workflow.step.index:l} is disabled.", step.Index);
+            return;
         }
 
         variables =
@@ -42,47 +43,61 @@ public class ExecuteStep
             }
         ];
 
+
         try
         {
-            var exitCode = await startProcess.Invoke
-            (
-                step.FileName.Render(variables),
-                step.Arguments.Select(arg => arg.Render(variables)).Join(" "),
-                step.WorkingDirectory,
-                step.Environment.ToDictionary(x => x.Key, x => x.Value.Render(variables)),
-                step.Timeout,
-                cancellationToken
-            );
+            cancellationToken.ThrowIfCancellationRequested();
 
-            using var exitCodeScope = logger.BeginScopeWith(("workflow.step.exit_code", exitCode));
-            switch (exitCode)
+            // core: Set the timeout for the process.
+            // meta: This might throw on timeout out of range, so let's initialize it first.
+            using var timeoutCts = new CancellationTokenSource(step.Timeout);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
+            try
             {
-                case null:
-                    about.Last.LogError("Step {workflow.step.index} does not complete.");
-                    break;
-                case 0:
-                    about.Last.LogInformation("Step {workflow.step.index} completes in {activity.duration_ms:N0} ms with exit code {workflow.step.exit_code}.");
-                    break;
-                default:
-                {
-                    using var exitScope = logger.BeginScopeWith(("workflow.step.exit_code", exitCode));
-                    about.Last.LogError("Step {workflow.step.index} fails after {activity.duration_ms:N0} ms with exit code {workflow.step.exit_code}.");
-                }
-                    break;
-            }
+                // note: Renderings should be superfast. It does not matter that they are inside the timeout.
+                var success = await startProcess.Invoke
+                (
+                    step.FileName.Render(variables),
+                    step.Arguments.Select(arg => arg.Render(variables)).Join(" "),
+                    step.WorkingDirectory,
+                    step.Environment.ToDictionary(x => x.Key, x => x.Value.Render(variables)),
+                    linkedCts.Token
+                );
 
-            return exitCode == 0;
+                if (success)
+                {
+                    about.Last.With(Outro.Complete).LogInformation("Step {workflow.step.index:l} completes in {activity.duration_ms:l} ms.");
+                }
+                else
+                {
+                    about.Last.With(Outro.ProcessError).LogError("Step {workflow.step.index:l} fails after {activity.duration_ms:l} ms.");
+                }
+            }
+            // core: Allow the workflow to continue only when it's the step that was canceled.
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                about.Last.With(Outro.Timeout).LogError("Step {workflow.step.index:l} times out after {activity.duration_ms:l} ms.");
+            }
         }
         catch (OperationCanceledException)
         {
-            about.Last.LogInformation("Step {workflow.step.index} cancelled after {activity.duration_ms:N0} ms.");
+            about.Last.With(Outro.Cancelled).LogError("Step {workflow.step.index:l} has been cancelled after {activity.duration_ms:l} ms.");
             // core: Let the workflow handle the cancellation.
             throw;
         }
         catch (Exception ex)
         {
-            about.Last.LogError(ex, "Step {workflow.step.index} fails after {activity.duration_ms:N0} ms with an exception.");
-            return false;
+            about.Last.With(Outro.ServerError).LogError(ex, "Step {workflow.step.index:l} fails after {activity.duration_ms:l} ms with an exception.");
         }
+    }
+
+    public static class Outro
+    {
+        public static readonly ActivityOutro Complete = new(nameof(Complete));
+        public static readonly ActivityOutro Skipped = new(nameof(Skipped));
+        public static readonly ActivityOutro Cancelled = new(nameof(Cancelled));
+        public static readonly ActivityOutro Timeout = new(nameof(Timeout));
+        public static readonly ActivityOutro ProcessError = new(nameof(ProcessError));
+        public static readonly ActivityOutro ServerError = new(nameof(ServerError));
     }
 }
