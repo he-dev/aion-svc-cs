@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Core.Magic.Workflows;
+using Aion.Data;
 using Aion.Data.JobInputs;
 using Aion.Util;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,7 @@ namespace Aion.Core.Hello.Jobs;
 
 public class WorkflowCustomJob
 (
-    ILogger<WorkflowRegularJob> logger,
+    ILogger<WorkflowDefaultJob> logger,
     LoadWorkflow loadWorkflow,
     ExecuteWorkflow executeWorkflow
 ) : IJob<WorkflowCustomInput>
@@ -22,17 +23,17 @@ public class WorkflowCustomJob
         using var about = logger.Internal.BeginScopeAbout<WorkflowCustomJob>
         ([
             ("job.key", context.JobDetail.Key),
-            ("workflow.name", input.WorkflowPath.Name),
-            ("workflow.mode", input.WorkflowMode)
+            ("job.type", WorkflowMode.Custom),
+            ("workflow.name", input.WorkflowName),
         ]);
 
-        about.Zero.LogDebug("Job '{job.key}' is executing.");
+        about.Zero.LogDebug("Job {job.key} is executing.");
 
         try
         {
-            if (await loadWorkflow.Spec(input.WorkflowPath) is { } workflow)
+            if (await loadWorkflow.Spec(input.WorkflowName) is { } workflow)
             {
-                await executeWorkflow.Invoke(workflow, input.WorkflowMode, input.WorkflowSteps, cancellationToken);
+                await executeWorkflow.Invoke(workflow, input.WorkflowSteps, cancellationToken);
             }
 
             about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");

@@ -1,29 +1,25 @@
 using System;
 using System.Collections.Immutable;
-using System.Text.Json.Nodes;
-using System.Threading.Tasks;
-using Aion.Data.Templating;
-using Aion.Util;
+using System.Diagnostics;
+using System.Linq;
+using Aion.Util.Dotnet;
+using Aion.Util.Scriban;
 
 namespace Aion.Data.Specs;
 
-public delegate Task<T> Render<T>(ImmutableList<IVariableGroup> variables);
-
 public record WorkflowSpec
 {
-    //public required WorkflowPath Path { get; init; }
-
     public required string Name { get; init; }
 
     public required bool Enabled { get; init; }
 
     public required string Cron { get; init; }
 
-    public required IImmutableDictionary<string, TemplateString> Variables { get; init; }
+    public required IImmutableDictionary<string, string> Variables { get; init; }
 
     public required IImmutableList<StepSpec> Steps { get; init; }
 
-    public required Render<JsonObject?> Logger { get; init; }
+    public required string? LoggerPath { get; init; }
 }
 
 public record StepSpec
@@ -34,17 +30,40 @@ public record StepSpec
 
     public string? Name { get; init; }
 
-    public required TemplateString FileName { get; init; }
+    public required string FileName { get; init; }
 
-    public required IImmutableList<TemplateString> Arguments { get; init; }
+    public required IImmutableList<string> Arguments { get; init; }
 
-    public required IImmutableDictionary<string, TemplateString> Environment { get; init; }
+    public required IImmutableDictionary<string, string> Environment { get; init; }
 
     public required string WorkingDirectory { get; init; } = string.Empty;
 
     public required TimeSpan Timeout { get; init; }
+
+    public ProcessStartInfo ToStartInfo(IImmutableList<TemplateVariable> templateVariables)
+    {
+        var scriptObject =
+            templateVariables
+                .Add(TemplateVariable.Step("Index", Index))
+                .Add(TemplateVariable.Step("Name", Name))
+                .ToScriptObject();
+
+        return new ProcessStartInfo
+        {
+            FileName = RenderTemplate.String(FileName, scriptObject),
+            Arguments = Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).Join(" ").Trim(),
+            WorkingDirectory = WorkingDirectory,
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        }.Also(psi =>
+        {
+            foreach (var (name, value) in Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
+            {
+                psi.Environment[name] = value;
+            }
+        });
+    }
 }
-
-
-
-

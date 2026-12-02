@@ -22,7 +22,7 @@ public class WorkflowPollingMustBeEnabled
         if (schedulerOptions.Value.Polling.Disabled)
         {
             using var scope = logger.BeginScopeWith(("trigger.name", trigger.Key.Name));
-            logger.LogWarning("Workflow polling from '{scheduler.home}' is disabled - pausing it.", schedulerOptions.Value.Home);
+            logger.LogWarning("Workflow polling from '{scheduler.home}' is disabled - pausing it.", schedulerOptions.Value.Repository);
             await context.Scheduler.PauseJob(context.JobDetail.Key, cancellationToken);
             return true;
         }

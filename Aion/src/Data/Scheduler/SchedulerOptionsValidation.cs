@@ -18,9 +18,9 @@ public class SchedulerOptionsValidation : IValidateOptions<SchedulerOptions>
             return ValidateOptionsResult.Fail($"Invalid scheduler cron expression '{options.Polling.Cron}': {e.Message}");
         }
 
-        if (!Path.Exists(options.Home))
+        if (!Path.Exists(options.Repository.Path))
         {
-            return ValidateOptionsResult.Fail($"Scheduler home directory '{options.Home}' does not exist.");
+            return ValidateOptionsResult.Fail($"Scheduler home directory '{options.Repository}' does not exist.");
         }
 
         return ValidateOptionsResult.Success;

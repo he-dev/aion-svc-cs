@@ -77,7 +77,7 @@ public static class WorkflowsEndpoint
         var inMemoryFork = new InMemoryFork();
         using var unsubscribe = parameters.ForkLogging.Into(inMemoryFork);
 
-        await parameters.ScheduleWorkflow.AsCron<WorkflowRegularJob>(WorkflowPattern.Any);
+        await parameters.ScheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
 
         var results =
             inMemoryFork

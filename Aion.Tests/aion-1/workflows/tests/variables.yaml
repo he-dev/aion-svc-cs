@@ -1,0 +1,11 @@
+enabled: true
+cron: "0/5 1 * * * ?"
+steps:
+  - enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "{{ Workflow.One }}"
+      - "{{ Workflow.Name }}"
+      - "{{ Workflow.Mode }}"
+      - "{{ Step.Index }}"
+      - "{{ Step.Name }}"

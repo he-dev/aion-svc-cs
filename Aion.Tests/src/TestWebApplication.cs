@@ -1,7 +1,9 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Quartz;
 
@@ -23,4 +25,13 @@ public sealed class TestWebApplication : WebApplicationFactory<Program>
             services.Remove(quartzHostedService);
         });
     }
+
+    public TestScope BeginServicesScope() => new(Services.CreateScope());
+}
+
+public class TestScope(IServiceScope serviceScope) : IDisposable, IServiceProvider
+{
+    public object? GetService(Type serviceType) => serviceScope.ServiceProvider.GetService(serviceType);
+
+    public void Dispose() => serviceScope.Dispose();
 }

@@ -25,9 +25,9 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
-        await scheduleWorkflow.AsCron<WorkflowRegularJob>("**/hello-npc.json");
+        await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.json");
 
-        var triggerKey = ScheduleWorkflow.TriggerKey(WorkflowMode.Job, new WorkflowPath("", "hello/hello-npc"));
+        var triggerKey = ScheduleWorkflow.TriggerKey(WorkflowMode.Default, new WorkflowPath("", "hello/hello-npc"));
         var trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 * * * * ?", trigger.CronExpressionString);
 
@@ -40,14 +40,14 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         using var scope = testApp.Services.CreateScope();
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
 
-        await scheduleWorkflow.AsCron<WorkflowRegularJob>("**/hello-npc.json");
+        await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.json");
 
-        var triggerKey = ScheduleWorkflow.TriggerKey(WorkflowMode.Job, new WorkflowPath("", "hello/hello-npc"));
+        var triggerKey = ScheduleWorkflow.TriggerKey(WorkflowMode.Default, new WorkflowPath("", "hello/hello-npc"));
 
         var trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 * * * * ?", trigger.CronExpressionString);
 
-        await scheduleWorkflow.AsCron<WorkflowRegularJob>("**/hello-npc.yaml");
+        await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.yaml");
         trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 1 * * * ?", trigger.CronExpressionString);
 

@@ -55,7 +55,7 @@ public class ValidateWorkflowConfig
 
         if (workflow.Logger is not null)
         {
-            var loggerPath = Path.Join(schedulerOptions.Value.Home, "loggers", $"{workflow.Logger}.json");
+            var loggerPath = Path.Join(schedulerOptions.Value.Repository.Path, "loggers", $"{workflow.Logger}.json");
             if (!File.Exists(loggerPath))
             {
                 about.Tick.LogError("{workflow.property}: {workflow.issue}", WorkflowProperty.Path(x => x.Logger), $"logger '{workflow.Logger}' does not exist");

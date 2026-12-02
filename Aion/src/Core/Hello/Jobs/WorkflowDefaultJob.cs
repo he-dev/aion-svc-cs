@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Core.Magic.Workflows;
+using Aion.Data;
 using Aion.Data.JobInputs;
 using Aion.Util;
 using Microsoft.Extensions.Logging;
@@ -11,9 +12,9 @@ using Wiretap.Core;
 
 namespace Aion.Core.Hello.Jobs;
 
-public class WorkflowRegularJob
+public class WorkflowDefaultJob
 (
-    ILogger<WorkflowRegularJob> logger,
+    ILogger<WorkflowDefaultJob> logger,
     LoadWorkflow loadWorkflow,
     ExecuteWorkflow executeWorkflow,
     ScheduleWorkflow scheduleWorkflow
@@ -21,11 +22,11 @@ public class WorkflowRegularJob
 {
     public async ValueTask Execute(IJobExecutionContext context, WorkflowRegularInput input, CancellationToken cancellationToken = default)
     {
-        using var about = logger.Internal.BeginScopeAbout<WorkflowRegularJob>
+        using var about = logger.Internal.BeginScopeAbout<WorkflowDefaultJob>
         ([
             ("job.key", context.JobDetail.Key),
+            ("job.type", WorkflowMode.Default),
             ("workflow.name", input.WorkflowName),
-            ("workflow.mode", input.WorkflowMode)
         ]);
 
         about.Zero.LogDebug(null);
@@ -34,7 +35,7 @@ public class WorkflowRegularJob
         {
             if (await loadWorkflow.Spec(input.WorkflowName) is { } workflow)
             {
-                await executeWorkflow.Invoke(workflow, input.WorkflowMode, ImmutableList<string>.Empty, cancellationToken);
+                await executeWorkflow.Invoke(workflow, ImmutableList<string>.Empty, cancellationToken);
                 about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");
             }
             else

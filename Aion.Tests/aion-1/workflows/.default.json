@@ -2,7 +2,7 @@
   "Variables": {
     "one": "one",
     "NpcExe": "{{ Environment.USERPROFILE }}/Stuff/craft/coding/aion-svc-cs/Aion.Npc/bin/Debug/net10.0/Aion.Npc.exe",
-    "Logs": "{{ Environment.TEMP }}/aion/{{ Scheduler.Name }}"
+    "Logs": "{{ Environment.TEMP }}/aion/{{ Repository.Name }}"
   },
   "Logger": "file-28-days"
 }

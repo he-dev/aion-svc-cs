@@ -27,7 +27,7 @@ public class ScheduleWorkflow
     public async Task Polling<TJob>() where TJob : IJob
     {
         var scheduler = await schedulerFactory.GetScheduler();
-        var schedulerHome = schedulerOptions.Value.Home;
+        var schedulerHome = schedulerOptions.Value.Repository.Path;
 
         try
         {
@@ -78,11 +78,10 @@ public class ScheduleWorkflow
         var cronTrigger =
             (ICronTrigger)TriggerBuilder
                 .Create<TJob>()
-                .WithIdentity(TriggerKey(WorkflowMode.Job, workflowSpec.Name))
+                .WithIdentity(TriggerKey(WorkflowMode.Default, workflowSpec.Name))
                 .UsingInput(new WorkflowRegularInput
                 {
                     WorkflowName = workflowSpec.Name,
-                    WorkflowMode = WorkflowMode.Job
                 })
                 .WithCronSchedule(workflowSpec.Cron)
                 .Build();
@@ -135,11 +134,10 @@ public class ScheduleWorkflow
             var trigger =
                 TriggerBuilder
                     .Create<TJob>()
-                    .WithIdentity(TriggerKey(WorkflowMode.Job, workflowPath))
+                    .WithIdentity(TriggerKey(WorkflowMode.Custom, workflowPath))
                     .UsingInput(new WorkflowCustomInput
                     {
-                        WorkflowPath = workflowPath,
-                        WorkflowMode = WorkflowMode.Job,
+                        WorkflowName = workflowPath.Name,
                         WorkflowSteps = workflowOverride.Steps
                     })
                     .StartAt(workflowOverride.StartAt)

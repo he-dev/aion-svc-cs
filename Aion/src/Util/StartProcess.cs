@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,38 +7,19 @@ using Wiretap.Core;
 
 namespace Aion.Util;
 
-public class StartProcess(ILogger<StartProcess> logger)
+public interface IStartProcess
+{
+    public Task<bool> Invoke(ProcessStartInfo startInfo, CancellationToken cancellationToken = default);
+}
+
+public class StartProcess(ILogger<StartProcess> logger) : IStartProcess
 {
     private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(3);
 
-    public async Task<bool> Invoke
-    (
-        string fileName,
-        string arguments,
-        string workingDirectory,
-        IDictionary<string, string> environment,
-        CancellationToken cancellationToken = default
-    )
+    public async Task<bool> Invoke(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
-        // note: If you run a bash-script on Linux, it is possible that ExitCode can be 255.
-        // To fix it, you can try to add the "#!/bin/bash" header to the script.
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = fileName,
-            Arguments = arguments,
-            WorkingDirectory = workingDirectory,
-            CreateNoWindow = true,
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-
-        foreach (var (name, value) in environment)
-        {
-            process.StartInfo.Environment[name] = value;
-        }
+        // ReSharper disable once UsingStatementResourceInitialization
+        using var process = new Process { StartInfo = startInfo };
 
         var stdOutCompletion = new TaskCompletionSource<bool>();
         var stdErrCompletion = new TaskCompletionSource<bool>();

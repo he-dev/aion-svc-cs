@@ -69,7 +69,7 @@ builder
 
 builder.Services.AddSingleton(x => x.GetRequiredService<IHostEnvironment>().ContentRootFileProvider);
 
-builder.Services.AddScoped<WorkflowRegularJob>();
+builder.Services.AddScoped<WorkflowDefaultJob>();
 builder.Services.AddScoped<WorkflowPollingJob>();
 
 builder.Services.AddScoped<ValidateWorkflowConfig>();
@@ -78,7 +78,7 @@ builder.Services.AddScoped<FindWorkflows>();
 builder.Services.AddScoped<LoadWorkflow>();
 builder.Services.AddScoped<ExecuteWorkflow>();
 builder.Services.AddScoped<ExecuteStep>();
-builder.Services.AddScoped<StartProcess>();
+builder.Services.AddScoped<IStartProcess, StartProcess>();
 builder.Services.AddScoped<WorkflowPollingMustBeEnabled>();
 builder.Services.AddScoped<WorkflowCannotExecuteDuringDowntime>();
 

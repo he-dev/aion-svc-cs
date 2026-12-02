@@ -26,7 +26,7 @@ internal class WorkflowPollingJob
 
         try
         {
-            await scheduleWorkflow.AsCron<WorkflowRegularJob>(WorkflowPattern.Any);
+            await scheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
             about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)

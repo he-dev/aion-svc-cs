@@ -22,7 +22,7 @@ public class FindWorkflows
     public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
     {
         // core: Use the home directory as the base path and not the "home/workflows" so that "workflows" is part of the group name. Otherwise, it would be empty.
-        var workflowsDirectory = Path.Join(schedulerOptions.Value.Home, "workflows");
+        var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 
         logger.LogInformation("Searching for workflows in '{scheduler.home}' matching '{workflow.pattern}'.", workflowsDirectory, pattern);
 

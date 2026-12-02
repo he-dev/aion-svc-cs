@@ -7,7 +7,7 @@ namespace Aion.Util.Serilog;
 public static class JsonObjectExtensions
 {
     // core: Allows modifying each path property it finds on the "File" sink".
-    public static JsonObject? ForEachPath(this JsonObject? serilog, Func<string, string> modifyPath)
+    public static JsonObject? MapFilePaths(this JsonObject? serilog, Func<string, string> mapFilePath)
     {
         if (serilog is null) return null;
 
@@ -23,7 +23,7 @@ public static class JsonObjectExtensions
                 if (sink is not null && sink["Name"]?.GetValue<string>() == "File" && sink["Args"] is JsonObject args && args["path"] is JsonValue path)
                 {
                     var template = path.GetValue<string>();
-                    args["path"] = modifyPath(template);
+                    args["path"] = mapFilePath(template);
                 }
             }
         }

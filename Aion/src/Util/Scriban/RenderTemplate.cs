@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Immutable;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Aion.Data.Templating;
@@ -9,11 +9,37 @@ using Scriban.Parsing;
 using Scriban.Runtime;
 using Scriban.Syntax;
 
-namespace Aion.Util;
+namespace Aion.Util.Scriban;
+
+public record TemplateVariable(string Group, string Name, object? Value)
+{
+    public static TemplateVariable Repository(string name, object? value) => new(nameof(Repository), name, value);
+    public static TemplateVariable Workflow(string name, object? value) => new(nameof(Workflow), name, value);
+    public static TemplateVariable Step(string name, object? value) => new(nameof(Step), name, value);
+    public static TemplateVariable Trace(string name, object? value) => new(nameof(Trace), name, value);
+}
+
+public static class Extensions
+{
+    public static IScriptObject ToScriptObject(this IEnumerable<TemplateVariable> variables)
+    {
+        var groups = new ScriptObject(StringComparer.InvariantCultureIgnoreCase);
+        foreach (var group in variables.GroupBy(x => x.Group))
+        {
+            var scriptObject = new ScriptObject(StringComparer.InvariantCultureIgnoreCase);
+            scriptObject.Import(group.ToDictionary(t => t.Name, t => t.Value));
+
+            groups.Import(new ScriptObject(StringComparer.InvariantCultureIgnoreCase)
+            {
+                [group.Key] = scriptObject
+            });
+        }
+
+        return groups;
+    }
+}
 
 // https://github.com/scriban/scriban/tree/master/doc
-
-public interface IVariableGroup : IScriptObject;
 
 // util: Makes creating variable groups more convenient.
 public static class RenderTemplate
@@ -21,13 +47,13 @@ public static class RenderTemplate
     private const int MaxPassCount = 10;
 
     [return: NotNullIfNotNull("template")]
-    public static string? Render(this TemplateString template, ImmutableList<IVariableGroup> variableGroups)
+    public static string? Render(this string? template, IScriptObject? scriptObject = null)
     {
-        return String(template, variableGroups);
+        return String(template, scriptObject);
     }
 
     [return: NotNullIfNotNull("template")]
-    public static string? String(string? template, ImmutableList<IVariableGroup> variableGroups)
+    public static string? String(string? template, IScriptObject? scriptObject = null)
     {
         if (template is null)
         {
@@ -50,7 +76,11 @@ public static class RenderTemplate
 
         context.PushGlobal(ScriptObject.From(typeof(BuiltinFunctions)));
         context.PushGlobal(ScriptObject.From(typeof(StringFunctions)));
-        context.PushGlobal(CompositeVariableGroup.From(variableGroups.Append(new EnvironmentVariableGroup())));
+        context.PushGlobal(new ScriptObject { ["Environment"] = new EnvironmentScriptObject() });
+        if(scriptObject is not null)
+        {
+            context.PushGlobal(scriptObject);
+        }
 
         var current = template;
         var previous = string.Empty;

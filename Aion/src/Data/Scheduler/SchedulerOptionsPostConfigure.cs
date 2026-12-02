@@ -1,6 +1,6 @@
 ﻿using System.IO;
-using Aion.Util;
 using Aion.Util.Dotnet;
+using Aion.Util.Scriban;
 using Microsoft.Extensions.Options;
 
 namespace Aion.Data.Scheduler;
@@ -9,8 +9,12 @@ public class SchedulerOptionsPostConfigure : IPostConfigureOptions<SchedulerOpti
 {
     public void PostConfigure(string? optionsName, SchedulerOptions scheduler)
     {
+        var repositoryPath = RenderTemplate.String(scheduler.Repository.Path);
+
         // core: Renders the home path.
-        scheduler.Home = RenderTemplate.String(scheduler.Home, []);
-        scheduler.Home = Path.GetFullPath(scheduler.Home).ToSlash();
+        scheduler.Repository = scheduler.Repository with
+        {
+            Path = Path.GetFullPath(repositoryPath).ToSlash()
+        };
     }
 }

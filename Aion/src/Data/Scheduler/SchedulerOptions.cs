@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IO;
 using System.Text.Json.Serialization;
 
 namespace Aion.Data.Scheduler;
@@ -10,14 +9,19 @@ public record SchedulerOptions
 
     public TimeSpan StartDelay { get; init; }
 
-    public string Home { get; set; } = null!;
-
-    [JsonIgnore]
-    public string Name => Path.GetDirectoryName(Home)!;
+    public Repository Repository { get; set; } = null!;
 }
 
 public record WorkflowPolling
 {
     public string Cron { get; init; } = null!;
     public bool Disabled { get; init; }
+}
+
+public record Repository
+{
+    public string Path { get; init; }
+
+    [JsonIgnore]
+    public string Name => System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(Path));
 }

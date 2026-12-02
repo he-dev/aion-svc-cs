@@ -8,7 +8,9 @@ using Aion.Data;
 using Aion.Data.Scheduler;
 using Aion.Data.Specs;
 using Aion.Util;
+using Aion.Util.Scriban;
 using Aion.Util.Serilog;
+using Aion.Util.Wiretap;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wiretap.Core;
@@ -19,71 +21,71 @@ public class ExecuteWorkflow
 (
     ILogger<ExecuteWorkflow> logger,
     IOptions<SchedulerOptions> schedulerOptions,
+    LoadWorkflow loadWorkflow,
     CreateLogger createLogger,
     ForkLogging forkLogging,
     ExecuteStep executeStep
 )
 {
-    public async Task Invoke(WorkflowSpec workflow, WorkflowMode mode, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
+    public async Task Invoke(WorkflowSpec workflow, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
         using var about = logger.Baseline.BeginScopeAbout<ExecuteWorkflow>
         ([
             ("workflow.name", workflow.Name),
-            ("workflow.mode", mode)
         ]);
         about.Zero.LogDebug(null);
 
+        var templateVariables =
+            ImmutableList<TemplateVariable>
+                .Empty
+                .Add(TemplateVariable.Repository("Path", schedulerOptions.Value.Repository.Path))
+                .Add(TemplateVariable.Repository("Name", schedulerOptions.Value.Repository.Name))
+                .Add(TemplateVariable.Workflow("Name", workflow.Name))
+                .Add(TemplateVariable.Workflow("Mode", WorkflowMode.Default));
 
-        switch (mode)
-        {
-            case WorkflowMode.Job:
-                if (!workflow.Enabled)
-                {
-                    about.Tick.LogError("Workflow '{workflow.name}' is {workflow.status}.", workflow.Name, "disabled");
-                    return;
-                }
+        var scriptObject = templateVariables.ToScriptObject();
 
-                if (workflow.Steps.Count == 0)
-                {
-                    about.Tick.LogError("Workflow '{workflow.name}' is {workflow.status}.", workflow.Name, "empty");
-                    return;
-                }
+        // core: Render workflow-variables before passing them to steps.
+        templateVariables =
+            workflow
+                .Variables
+                .Aggregate
+                (
+                    templateVariables,
+                    (current, next) => current.Add(TemplateVariable.Workflow(next.Key, RenderTemplate.String(next.Value, scriptObject)))
+                );
 
-                break;
-            case WorkflowMode.Cli:
-            case WorkflowMode.Api:
-            default:
-                // core: There is nothing to handle in this case.
-                break;
-        }
+        scriptObject = templateVariables.ToScriptObject();
 
-        var variables = ImmutableList<IVariableGroup>.Empty.AddRange
-        ([
-            new SchedulerVariableGroup
-            {
-                Home = schedulerOptions.Value.Home,
-                Name = schedulerOptions.Value.Name,
-            }
-        ]);
+        var loggerPath = RenderTemplate.String(workflow.LoggerPath, scriptObject);
+        var workflowLoggerConfig = await loadWorkflow.Logger(loggerPath);
+        workflowLoggerConfig = workflowLoggerConfig.MapFilePaths(path => RenderTemplate.String(path, scriptObject));
 
-        variables = variables.AddRange
-        ([
-            new WorkflowVariableGroup(workflow.Variables.ToImmutableDictionary(x => x.Key, x => RenderTemplate.String(x.Value, variables)))
-            {
-                Name = workflow.Name,
-                Mode = mode,
-            }
-        ]);
-
-        var workflowLogger = await workflow.Logger(variables);
-        var workflowFork = new LoggerFork(createLogger.FromJsonOrDefault(workflowLogger) ?? global::Serilog.Core.Logger.None);
-        using var unsubscribe = forkLogging.Into(workflowFork);
+        var workflowLogger = createLogger.FromJsonOrDefault(workflowLoggerConfig) ?? global::Serilog.Core.Logger.None;
+        using var unsubscribe = forkLogging.Into(new LoggerFork(workflowLogger));
 
         try
         {
-            if (customSteps.Count > 0)
+            if (customSteps.Count == 0)
+            {
+                if (!workflow.Enabled)
+                {
+                    about.Tick.LogError("Workflow[{workflow.name:l}] is disable.", workflow.Name);
+                    return;
+                }
+
+                about.Tick.LogDebug("Executing default steps.");
+                foreach (var step in workflow.Steps)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await executeStep.AsProcess(step, templateVariables, cancellationToken);
+                }
+
+                about.Last.With(("workflow.status", "complete")).LogInformation("Workflow '{workflow.name}' is {workflow.status} in {activity.duration_ms:N0} ms.");
+            }
+            else
             {
                 about.Tick.LogDebug("Executing custom steps: {workflow.steps}.", customSteps);
 
@@ -92,7 +94,7 @@ public class ExecuteWorkflow
                     cancellationToken.ThrowIfCancellationRequested();
                     if (workflow.Steps.SingleOrDefault(s => name.Equals(s.Name, StringComparison.InvariantCultureIgnoreCase)) is { } step)
                     {
-                        await executeStep.AsProcess(step with { Enabled = true }, variables, cancellationToken);
+                        await executeStep.AsProcess(step with { Enabled = true }, templateVariables, cancellationToken);
                     }
                     else
                     {
@@ -100,20 +102,9 @@ public class ExecuteWorkflow
                     }
                 }
             }
-            else
-            {
-                about.Tick.LogDebug("Executing default steps.");
-
-                foreach (var step in workflow.Steps)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    await executeStep.AsProcess(step, variables, cancellationToken);
-                }
-            }
-
-            about.Last.With(("workflow.status", "complete")).LogInformation("Workflow '{workflow.name}' is {workflow.status} in {activity.duration_ms:N0} ms.");
         }
-        catch (OperationCanceledException)
+        catch
+            (OperationCanceledException)
         {
             about.Last.With(("workflow.status", "canceled")).LogError("Workflow '{workflow.name}' is {workflow.status} after {activity.duration_ms:N0} ms.");
         }
@@ -123,11 +114,12 @@ public class ExecuteWorkflow
         }
     }
 
-    public enum Outro
+    public static class Outro
     {
-        Disabled,
-        Complete,
-        Cancelled,
-        Failed,
+        public static ActivityOutro Complete { get; } = new(nameof(Complete));
+        public static ActivityOutro Disabled { get; } = new(nameof(Disabled));
+        public static ActivityOutro Cancelled { get; } = new(nameof(Cancelled));
+        public static ActivityOutro Failed { get; } = new(nameof(Failed));
+        public static ActivityOutro Crashed { get; } = new(nameof(Crashed));
     }
 }

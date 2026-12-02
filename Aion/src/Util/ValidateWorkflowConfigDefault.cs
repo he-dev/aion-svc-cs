@@ -29,7 +29,7 @@ public class ValidateWorkflowConfigDefault
 
         if (workflowConfigDefault.Logger is not null)
         {
-            var loggersPath = System.IO.Path.Join(schedulerOptions.Value.Home, "loggers", $"{workflowConfigDefault.Logger}.json");
+            var loggersPath = System.IO.Path.Join(schedulerOptions.Value.Repository.Path, "loggers", $"{workflowConfigDefault.Logger}.json");
 
             if (!System.IO.File.Exists(loggersPath))
             {

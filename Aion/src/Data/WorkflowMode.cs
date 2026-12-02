@@ -2,7 +2,6 @@
 
 public enum WorkflowMode
 {
-    Job,
-    Cli,
-    Api,
+    Default,
+    Custom
 }

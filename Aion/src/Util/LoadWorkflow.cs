@@ -12,9 +12,7 @@ using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Data.Scheduler;
 using Aion.Data.Specs;
-using Aion.Data.Templating;
 using Aion.Util.Dotnet;
-using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wiretap.Core;
@@ -63,17 +61,11 @@ public class LoadWorkflow
         {
             return new WorkflowSpec
             {
-                //Path = workflowPath,
                 Name = name,
                 Cron = config.Cron,
                 Enabled = config.Enabled,
-                Variables = config.Variables.ToImmutableDictionary(x => x.Key, x => TemplateString.From(x.Value)),
-                Logger = async variables =>
-                {
-                    var loggerPath = RenderTemplate.String(config.Logger, variables);
-                    var loggerJson = await Logger(loggerPath);
-                    return loggerJson.ForEachPath(path => RenderTemplate.String(path, variables));
-                },
+                Variables = config.Variables.ToImmutableDictionary(x => x.Key, x => x.Value),
+                LoggerPath = config.Logger,
                 Steps =
                 [
                     .. config.Steps.Select((step, index) => new StepSpec
@@ -82,8 +74,8 @@ public class LoadWorkflow
                         Name = step.Name,
                         Enabled = step.Enabled,
                         FileName = step.FileName,
-                        Arguments = [.. step.Arguments.Select(TemplateString.From)],
-                        Environment = step.Environment.ToImmutableDictionary(x => x.Key, x => TemplateString.From(x.Value)),
+                        Arguments = step.Arguments.ToImmutableList(),
+                        Environment = step.Environment.ToImmutableDictionary(x => x.Key, x => x.Value),
                         WorkingDirectory = step.WorkingDirectory ?? string.Empty,
                         Timeout = step.Timeout,
                     })
@@ -217,26 +209,22 @@ public class LoadWorkflow
                 : WorkflowConfigDefault.Empty;
     }
 
-    public async Task<JsonObject?> Logger(string? path)
+    public async Task<JsonObject?> Logger(string? name)
     {
-        if (string.IsNullOrEmpty(path))
+        if (string.IsNullOrEmpty(name))
         {
-            logger.Baseline.LogDebug("Logging preset path is null or empty. Using the none-logger.");
+            logger.Baseline.LogDebug("Workflow-logger is null or empty.");
         }
         else
         {
-            if (!Path.IsPathRooted(path))
-            {
-                logger.Baseline.LogDebug("Logging-preset path '{logging.preset.name}' is a name.", path);
-                path = Path.Combine(schedulerOptions.Value.Home, "loggers", path);
-            }
-
+            var path = Path.Combine(schedulerOptions.Value.Repository.Path, "loggers", name);
             if (Path.Exists(path))
             {
-                return await FromJsonOrNull<JsonObject>(path);
+                logger.Baseline.LogDebug("Loading workflow-logger {workflow.logger.name}...", name);
+                return await FromJsonOrNull<JsonObject>(name);
             }
 
-            logger.Baseline.LogError("Logging preset '{logging.preset.path}' does not exist.", path);
+            logger.Baseline.LogError("Workflow-logger {workflow.logger.path} does not exist.", path);
         }
 
         return null;
