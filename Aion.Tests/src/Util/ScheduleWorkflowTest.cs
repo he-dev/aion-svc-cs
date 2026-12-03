@@ -31,7 +31,7 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         var trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 * * * * ?", trigger.CronExpressionString);
 
-        var job = Assert.NotNull(await Scheduler.GetJobDetail(new JobKey(name: "hello/hello-npc", group: "job://workflows")));
+        var job = Assert.NotNull(await Scheduler.GetJobDetail(new JobKey(name: "hello/hello-npc", group: "default://workflows")));
     }
 
     [Fact]

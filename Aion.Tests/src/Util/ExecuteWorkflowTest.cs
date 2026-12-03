@@ -43,7 +43,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         using var unsubscribeFork = forkLogging.Into(inMemoryFork);
 
         var workflowPaths = findWorkflows.Where("**/variables");
-        var workflowSpec = await loadWorkflow.Spec(workflowPaths.Single());
+        var workflowSpec = await loadWorkflow.Config(workflowPaths.Single());
         await executeWorkflow.Invoke(workflowSpec!, []);
 
         var arguments = startProcessFake.Actual.Arguments.Split(' ');
@@ -71,7 +71,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         using var unsubscribeFork = forkLogging.Into(inMemoryFork);
 
         var workflowPaths = findWorkflows.Where("**/tests/one-step");
-        var workflowSpec = await loadWorkflow.Spec(workflowPaths.Single());
+        var workflowSpec = await loadWorkflow.Config(workflowPaths.Single());
         await executeWorkflow.Invoke(workflowSpec!, []);
 
         //var exitCodes = inMemoryFork.WhereScalar<int>("workflow.step.exit_code", x => x == 0).ToList();
@@ -100,12 +100,12 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         // core: Create the expected results form the test-case.
         var expected = testCase.Select(ExpectedStepResult.Parse).ToList();
 
-        var workflowSpec = Assert.NotNull(loadWorkflow.Spec(helloPath.Name, config));
-        await executeWorkflow.Invoke(workflowSpec, []);
+        //var workflowSpec = Assert.NotNull(loadWorkflow.Spec(helloPath.Name, config));
+        await executeWorkflow.Invoke(config, []);
 
         var outros =
             inMemoryFork
-                .Where(e => e.Properties.WhereScalar<string>(ActivityOutro.Key))
+                .Where(e => e.Properties.WhereScalar<string>(ActivityOutro.Key) && e.Properties.WhereScalar<int>("workflow.step.index"))
                 .Select(e => e.Properties.Scalar<string>(ActivityOutro.Key))
                 .ToList();
 

@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Data.Scheduler;
-using Aion.Data.Specs;
 using Aion.Util.Dotnet;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -30,67 +29,14 @@ public class LoadWorkflow
 {
     private static readonly IImmutableList<string> Extensions = [".json", ".yaml", ".yml"];
 
-    public async Task<WorkflowSpec?> Spec(string name)
+    public async Task<WorkflowConfig?> Config(string name)
     {
         return findWorkflows.Where(name) switch
         {
             { Count: 0 } => null,
-            { Count: 1 } matches => await Spec(matches.Single()),
+            { Count: 1 } matches => await Config(matches.Single()),
             _ => null
         };
-    }
-
-    public async Task<WorkflowSpec?> Spec(WorkflowPath workflowPath)
-    {
-        if (await Config(workflowPath) is not { } config)
-        {
-            logger.Internal.LogError("Cannot load workflow '{workflow.name}' because there is no spec.", workflowPath.Name);
-            return null;
-        }
-
-        return Spec(workflowPath.Name, config);
-    }
-
-    // util: This method is meant to be used in tests.
-    public WorkflowSpec? Spec(string name, WorkflowConfig config)
-    {
-        using var about = logger.Internal.BeginScopeAbout<LoadWorkflow>([("workflow.name", name)]);
-        about.Zero.LogDebug("Loading workflow '{workflow.name}'.", name);
-
-        try
-        {
-            return new WorkflowSpec
-            {
-                Name = name,
-                Cron = config.Cron,
-                Enabled = config.Enabled,
-                Variables = config.Variables.ToImmutableDictionary(x => x.Key, x => x.Value),
-                LoggerPath = config.Logger,
-                Steps =
-                [
-                    .. config.Steps.Select((step, index) => new StepSpec
-                    {
-                        Index = index,
-                        Name = step.Name,
-                        Enabled = step.Enabled,
-                        FileName = step.FileName,
-                        Arguments = step.Arguments.ToImmutableList(),
-                        Environment = step.Environment.ToImmutableDictionary(x => x.Key, x => x.Value),
-                        WorkingDirectory = step.WorkingDirectory ?? string.Empty,
-                        Timeout = step.Timeout,
-                    })
-                ]
-            };
-        }
-        catch (Exception ex)
-        {
-            about.Last.LogError(ex, "Loading workflow '{workflow.name}' fails.", name);
-            return null;
-        }
-        finally
-        {
-            about.Last.WhenFirstOnly.LogInformation("Workflow '{workflow.name}' loads.", name);
-        }
     }
 
     // core: In case the config specifies explicit nulls, fallback to empty collections.
@@ -125,15 +71,17 @@ public class LoadWorkflow
 
         config = config with
         {
+            Name = workflowPath.Name,
             Variables = config.Variables ?? new Dictionary<string, string>(),
             Steps =
             [
                 ..
-                from step in config.Steps
-                select step with
+                from t in config.Steps.Select((step, index) => (step, index))
+                select t.step with
                 {
-                    Arguments = step.Arguments ?? [],
-                    Environment = step.Environment ?? new Dictionary<string, string>()
+                    Index = t.index,
+                    Arguments = t.step.Arguments ?? [],
+                    Environment = t.step.Environment ?? new Dictionary<string, string>()
                 }
             ]
         };
@@ -209,6 +157,7 @@ public class LoadWorkflow
                 : WorkflowConfigDefault.Empty;
     }
 
+    // todo: uses variables to render the name
     public async Task<JsonObject?> Logger(string? name)
     {
         if (string.IsNullOrEmpty(name))

@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using YamlDotNet.Serialization;
 
 namespace Aion.Data.Configs;
 
 // note: This class is deserialized from workflow JSON.
 public record WorkflowConfig
 {
+    [YamlIgnore]
+    [JsonIgnore]
+    public string Name { get; init; } = null!;
+
     public bool Enabled { get; init; }
 
     public string Cron { get; init; } = null!;
@@ -20,6 +26,8 @@ public record WorkflowConfig
 public record StepConfig
 {
     public string? Name { get; init; }
+
+    public int Index { get; init; }
 
     public bool Enabled { get; init; }
 

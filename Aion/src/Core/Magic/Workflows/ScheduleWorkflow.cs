@@ -1,10 +1,11 @@
 ﻿using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Aion.Data;
+using Aion.Data.Configs;
 using Aion.Data.JobInputs;
 using Aion.Data.Scheduler;
-using Aion.Data.Specs;
 using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -54,7 +55,7 @@ public class ScheduleWorkflow
     {
         foreach (var workflowPath in findWorkflows.Where(workflowPattern))
         {
-            if (await loadWorkflow.Spec(workflowPath) is { } workflow)
+            if (await loadWorkflow.Config(workflowPath) is { } workflow)
             {
                 await AsCron<TJob>(workflow);
             }
@@ -65,25 +66,25 @@ public class ScheduleWorkflow
         }
     }
 
-    private async Task AsCron<TJob>(WorkflowSpec workflowSpec) where TJob : IJob<WorkflowRegularInput>
+    private async Task AsCron<TJob>(WorkflowConfig workflow) where TJob : IJob<WorkflowRegularInput>
     {
         var scheduler = await schedulerFactory.GetScheduler();
 
         using var about = logger.Baseline.BeginScopeAbout<ScheduleWorkflow>
         ([
-            ("workflow.name", workflowSpec.Name),
+            ("workflow.name", workflow.Name),
         ]);
         about.Zero.Internal.LogDebug(null);
 
         var cronTrigger =
             (ICronTrigger)TriggerBuilder
                 .Create<TJob>()
-                .WithIdentity(TriggerKey(WorkflowMode.Default, workflowSpec.Name))
+                .WithIdentity(TriggerKey(WorkflowMode.Default, workflow.Name))
                 .UsingInput(new WorkflowRegularInput
                 {
-                    WorkflowName = workflowSpec.Name,
+                    WorkflowName = workflow.Name,
                 })
-                .WithCronSchedule(workflowSpec.Cron)
+                .WithCronSchedule(workflow.Cron)
                 .Build();
 
         about.Tick.LogDebug("Trigger '{workflow.trigger.key}': {workflow.trigger.cron}", cronTrigger.Key, cronTrigger.CronExpressionString);
@@ -94,7 +95,7 @@ public class ScheduleWorkflow
             // core: Compare both cron expressions.
             if (cronTrigger is { CronExpressionString: { } otherCron } && currentCron.Equals(otherCron, StringComparison.InvariantCultureIgnoreCase))
             {
-                about.Last.LogInformation("Workflow schedule for '{workflow.name}' has not changed: '{workflow.trigger.cron}'.", workflowSpec.Name, cronTrigger.CronExpressionString);
+                about.Last.LogInformation("Workflow schedule for '{workflow.name}' has not changed: '{workflow.trigger.cron}'.", workflow.Name, cronTrigger.CronExpressionString);
             }
             else
             {
@@ -103,14 +104,14 @@ public class ScheduleWorkflow
                     about.Last.LogInformation
                     (
                         "Reschedules workflow '{workflow.name}' to '{workflow.trigger.cron}'. Next execution at '{workflow.trigger.next}'.",
-                        workflowSpec.Name,
+                        workflow.Name,
                         cronTrigger.CronExpressionString,
                         next
                     );
                 }
                 else
                 {
-                    about.Last.LogError("Cannot reschedule '{workflow.name}'.", workflowSpec.Name);
+                    about.Last.LogError("Cannot reschedule '{workflow.name}'.", workflow.Name);
                 }
             }
         }
@@ -120,7 +121,7 @@ public class ScheduleWorkflow
             about.Last.LogInformation
             (
                 "Schedules workflow '{workflow.name}' to '{workflow.trigger.cron}'. Next execution at '{workflow.trigger.next}'.",
-                workflowSpec.Name,
+                workflow.Name,
                 cronTrigger.CronExpressionString,
                 next
             );
@@ -144,7 +145,7 @@ public class ScheduleWorkflow
                     .WithSimpleSchedule(x => x.WithRepeatCount(0))
                     .Build();
 
-            if (await loadWorkflow.Spec(workflowPath) is { } workflow)
+            if (await loadWorkflow.Config(workflowPath) is { } workflow)
             {
                 await AsOnce<TJob>(workflow, trigger);
             }
@@ -155,11 +156,11 @@ public class ScheduleWorkflow
         }
     }
 
-    private async Task AsOnce<TJob>(WorkflowSpec workflowSpec, ITrigger trigger) where TJob : IJob<WorkflowCustomInput>
+    private async Task AsOnce<TJob>(WorkflowConfig workflow, ITrigger trigger) where TJob : IJob<WorkflowCustomInput>
     {
         using var about = logger.Baseline.BeginScopeAbout<ScheduleWorkflow>
         ([
-            ("workflow.name", workflowSpec.Name),
+            ("workflow.name", workflow.Name),
         ]);
         about.Zero.Internal.LogDebug(null);
 
@@ -168,7 +169,7 @@ public class ScheduleWorkflow
         {
             if (await scheduler.RescheduleJob(trigger.Key, trigger) is { } next)
             {
-                about.Last.LogInformation("Reschedules {workflow.name}. Next execution at '{workflow.trigger.next}'.", workflowSpec.Name, next);
+                about.Last.LogInformation("Reschedules {workflow.name}. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
             }
             else
             {
@@ -178,33 +179,35 @@ public class ScheduleWorkflow
         else
         {
             var next = await scheduler.ScheduleJob<TJob>(trigger, job => job.DisallowConcurrentExecution());
-            about.Last.LogInformation("Schedules workflows '{workflow.name}'. Next execution at '{workflow.trigger.next}'.", workflowSpec.Name, next);
+            about.Last.LogInformation("Schedules workflows '{workflow.name}'. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
         }
     }
 
-    public async Task Deletion(ITrigger trigger)
+    public async Task Deletion(WorkflowMode mode, string workflowName, CancellationToken cancellationToken = default)
     {
+        var triggerKey = TriggerKey(mode, workflowName);
+
         using var scope = logger.Internal.BeginScopeAbout<ScheduleWorkflow>
         ([
-            ("workflow.trigger.key", trigger.Key)
+            ("workflow.trigger.key", triggerKey)
         ]);
         scope.Zero.LogDebug(null);
 
         try
         {
-            var scheduler = await schedulerFactory.GetScheduler();
-            if (await scheduler.DeleteJob(trigger.JobKey))
+            var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
+            if (await scheduler.DeleteJob(JobKey.Parse(triggerKey.ToString()), cancellationToken))
             {
-                scope.Last.LogInformation("Deletes trigger '{workflow.trigger.key}'.");
+                scope.Last.LogInformation("Deletes job {job.key}.", triggerKey);
             }
             else
             {
-                scope.Last.LogInformation("Trigger '{workflow.trigger.key}' does not exist.");
+                scope.Last.LogInformation("Job {job.key} does not exist.");
             }
         }
         catch (Exception e)
         {
-            scope.Last.LogError(e, "Fails to delete trigger '{workflow.trigger.key}'.");
+            scope.Last.LogError(e, "Fails to delete trigger {job.key}.");
         }
     }
 

@@ -30,12 +30,12 @@ public class CreateWorkflowSummary
             var inMemoryFork = new InMemoryFork();
             using var unsubscribe = forkLogging.Into(inMemoryFork);
 
-            if (await loadWorkflow.Spec(workflowPath) is { } workflowSpec)
+            if (await loadWorkflow.Config(workflowPath) is { } workflow)
             {
                 var next =
                     TriggerBuilder
                         .Create()
-                        .WithCronSchedule(workflowSpec.Cron)
+                        .WithCronSchedule(workflow.Cron)
                         .Build()
                         .FiresAt(utcNow)
                         .Take(3)
@@ -43,11 +43,11 @@ public class CreateWorkflowSummary
 
                 summaries = summaries.Add(new
                 {
-                    name = workflowSpec.Name,
-                    isOn = workflowSpec.Enabled,
-                    cron = workflowSpec.Cron,
+                    name = workflow.Name,
+                    isOn = workflow.Enabled,
+                    cron = workflow.Cron,
                     next = next,
-                    steps = workflowSpec.Steps.Count
+                    steps = workflow.Steps.Length
                 });
             }
             else

@@ -5,8 +5,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Data;
+using Aion.Data.Configs;
 using Aion.Data.Scheduler;
-using Aion.Data.Specs;
 using Aion.Util;
 using Aion.Util.Scriban;
 using Aion.Util.Serilog;
@@ -24,10 +24,24 @@ public class ExecuteWorkflow
     LoadWorkflow loadWorkflow,
     CreateLogger createLogger,
     ForkLogging forkLogging,
-    ExecuteStep executeStep
+    ExecuteStep executeStep,
+    ScheduleWorkflow scheduleWorkflow
 )
 {
-    public async Task Invoke(WorkflowSpec workflow, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
+    public async Task Invoke(string name, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
+    {
+        if (await loadWorkflow.Config(name) is { } config)
+        {
+            await Invoke(config, customSteps, cancellationToken);
+        }
+        else
+        {
+            var mode = customSteps.Count > 0 ? WorkflowMode.Custom : WorkflowMode.Default;
+            await scheduleWorkflow.Deletion(mode, name, cancellationToken);
+        }
+    }
+
+    public async Task Invoke(WorkflowConfig workflow, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
@@ -48,18 +62,15 @@ public class ExecuteWorkflow
         var scriptObject = templateVariables.ToScriptObject();
 
         // core: Render workflow-variables before passing them to steps.
-        templateVariables =
-            workflow
-                .Variables
-                .Aggregate
-                (
-                    templateVariables,
-                    (current, next) => current.Add(TemplateVariable.Workflow(next.Key, RenderTemplate.String(next.Value, scriptObject)))
-                );
+        templateVariables = workflow.Variables.Aggregate
+        (
+            templateVariables,
+            (current, next) => current.Add(TemplateVariable.Workflow(next.Key, RenderTemplate.String(next.Value, scriptObject)))
+        );
 
         scriptObject = templateVariables.ToScriptObject();
 
-        var loggerPath = RenderTemplate.String(workflow.LoggerPath, scriptObject);
+        var loggerPath = RenderTemplate.String(workflow.Logger, scriptObject);
         var workflowLoggerConfig = await loadWorkflow.Logger(loggerPath);
         workflowLoggerConfig = workflowLoggerConfig.MapFilePaths(path => RenderTemplate.String(path, scriptObject));
 

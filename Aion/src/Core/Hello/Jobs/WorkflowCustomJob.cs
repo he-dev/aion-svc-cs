@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Aion.Core.Magic.Workflows;
 using Aion.Data;
 using Aion.Data.JobInputs;
-using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
@@ -14,7 +13,6 @@ namespace Aion.Core.Hello.Jobs;
 public class WorkflowCustomJob
 (
     ILogger<WorkflowDefaultJob> logger,
-    LoadWorkflow loadWorkflow,
     ExecuteWorkflow executeWorkflow
 ) : IJob<WorkflowCustomInput>
 {
@@ -31,11 +29,7 @@ public class WorkflowCustomJob
 
         try
         {
-            if (await loadWorkflow.Spec(input.WorkflowName) is { } workflow)
-            {
-                await executeWorkflow.Invoke(workflow, input.WorkflowSteps, cancellationToken);
-            }
-
+            await executeWorkflow.Invoke(input.WorkflowName, input.WorkflowSteps, cancellationToken);
             about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException)
