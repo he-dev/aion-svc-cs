@@ -70,20 +70,19 @@ public class ExecuteWorkflow
         {
             if (customSteps.Count == 0)
             {
+                about.Tick.LogDebug("Executing default steps.");
+
                 if (!workflow.Enabled)
                 {
-                    about.Tick.LogError("Workflow[{workflow.name:l}] is disable.", workflow.Name);
+                    about.Last.With(Outro.Disabled).LogError("Workflow[{workflow.name:l}] is disabled.", workflow.Name);
                     return;
                 }
 
-                about.Tick.LogDebug("Executing default steps.");
                 foreach (var step in workflow.Steps)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     await executeStep.AsProcess(step, templateVariables, cancellationToken);
                 }
-
-                about.Last.With(("workflow.status", "complete")).LogInformation("Workflow '{workflow.name}' is {workflow.status} in {activity.duration_ms:N0} ms.");
             }
             else
             {
@@ -102,15 +101,16 @@ public class ExecuteWorkflow
                     }
                 }
             }
+
+            about.Last.With(Outro.Complete).LogInformation("Workflow {workflow.name} completes in {activity.duration_ms} ms.");
         }
-        catch
-            (OperationCanceledException)
+        catch (OperationCanceledException)
         {
-            about.Last.With(("workflow.status", "canceled")).LogError("Workflow '{workflow.name}' is {workflow.status} after {activity.duration_ms:N0} ms.");
+            about.Last.With(Outro.Cancelled).LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.With(("workflow.status", "failed")).LogError(ex, "Workflow '{workflow.name}' has {workflow.status} after {activity.duration_ms:N0} ms.");
+            about.Last.With(Outro.Crashed).LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms} ms.");
         }
     }
 
@@ -119,7 +119,6 @@ public class ExecuteWorkflow
         public static ActivityOutro Complete { get; } = new(nameof(Complete));
         public static ActivityOutro Disabled { get; } = new(nameof(Disabled));
         public static ActivityOutro Cancelled { get; } = new(nameof(Cancelled));
-        public static ActivityOutro Failed { get; } = new(nameof(Failed));
         public static ActivityOutro Crashed { get; } = new(nameof(Crashed));
     }
 }

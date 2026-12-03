@@ -26,6 +26,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         {
             builder.ConfigureTestServices(services =>
             {
+                // core: Use the fake start-process to capture the process-start-info for asserting.
                 services.RemoveAll<IStartProcess>();
                 services.AddScoped<IStartProcess, StartProcessFake>();
             });
@@ -45,8 +46,16 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var workflowSpec = await loadWorkflow.Spec(workflowPaths.Single());
         await executeWorkflow.Invoke(workflowSpec!, []);
 
-        Assert.Equal("one tests/variables Default 0", startProcessFake.Actual.Arguments);
-        var asdf = 0;
+        var arguments = startProcessFake.Actual.Arguments.Split(' ');
+        Assert.Equal(8, arguments.Length);
+        Assert.Equal("one", arguments[0]);
+        Assert.Equal("aion-1", arguments[1]);
+        Assert.Equal("tests/variables", arguments[2]);
+        Assert.Equal("Default", arguments[3]);
+        Assert.Equal("0", arguments[4]);
+        Assert.Equal("zero", arguments[5]);
+        ActivityTraceId.CreateFromString(arguments[6]);
+        ActivitySpanId.CreateFromString(arguments[7]);
     }
 
     [Fact]

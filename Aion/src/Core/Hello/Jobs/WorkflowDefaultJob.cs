@@ -36,7 +36,7 @@ public class WorkflowDefaultJob
             if (await loadWorkflow.Spec(input.WorkflowName) is { } workflow)
             {
                 await executeWorkflow.Invoke(workflow, ImmutableList<string>.Empty, cancellationToken);
-                about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");
+                about.Last.LogInformation("Job {job.key} completes in {activity.duration_ms} ms.");
             }
             else
             {

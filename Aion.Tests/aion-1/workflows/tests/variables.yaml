@@ -2,10 +2,14 @@ enabled: true
 cron: "0/5 1 * * * ?"
 steps:
   - enabled: true
+    name: zero
     fileName: "{{ Workflow.NpcExe }}"
     arguments:
       - "{{ Workflow.One }}"
+      - "{{ Repository.Name }}"
       - "{{ Workflow.Name }}"
       - "{{ Workflow.Mode }}"
       - "{{ Step.Index }}"
       - "{{ Step.Name }}"
+      - "{{ Trace.Id }}"
+      - "{{ Trace.SpanId }}"
