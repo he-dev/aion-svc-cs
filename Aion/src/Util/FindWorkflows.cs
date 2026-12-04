@@ -21,12 +21,15 @@ public class FindWorkflows
 {
     public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
     {
+        using var about = logger.Baseline.BeginScopeAbout<FindWorkflows>();
+        about.Zero.LogDebug("Searching for workflows by [{pattern}]", [.. pattern]);
+
         // core: Use the home directory as the base path and not the "home/workflows" so that "workflows" is part of the group name. Otherwise, it would be empty.
         var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 
-        logger.LogInformation("Searching for workflows in '{scheduler.home}' matching '{workflow.pattern}'.", workflowsDirectory, pattern);
+        about.Tick.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
 
-        var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
+        var matcher = new Matcher(StringComparison.InvariantCultureIgnoreCase);
         matcher.AddIncludePatterns([.. pattern]);
         matcher.AddExcludePatterns(["**/.profile.json", "loggers/**"]);
 
@@ -36,8 +39,8 @@ public class FindWorkflows
             result.Files
                 .Select(x => x.Path)
                 .Select(path => new WorkflowPath(workflowsDirectory.ToSlash(), path.ToSlash()))
-                .OrderBy(x => x.Directory)
-                .ThenBy(x => x.Relative)
+                .OrderBy(x => x.Directory, StringComparer.InvariantCultureIgnoreCase)
+                .ThenBy(x => x.Relative, StringComparer.InvariantCultureIgnoreCase)
                 .ToImmutableList();
 
         var ambiguous = matches.GroupBy(w => w.Name).ToLookup(g => g.Count() > 1);
@@ -45,14 +48,11 @@ public class FindWorkflows
         {
             foreach (var workflow in ambiguous[true])
             {
-                logger
-                    .Baseline
-                    .With(("workflow.count", workflow.Count()))
-                    .LogError("Workflow '{workflow.name}' is ambiguous. Only one extension [.json, .yaml, .yml] per name is allowed.", workflow.Key);
+                about.Tick.LogError("Workflow {workflow.name} is ambiguous {workflow.count:l} times.", workflow.Key, workflow.Count());
             }
         }
 
-        logger.Baseline.LogInformation("There are {workflow.count} workflows that match '{workflow.pattern}'.", matches.Count, pattern.Value);
+        about.Last.LogInformation("There are {workflow.count:l} workflows matching {workflow.pattern}.", matches.Count, pattern.Value);
 
         return [.. ambiguous[false].SelectMany(pathGroup => pathGroup)];
     }

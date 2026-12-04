@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using Aion.Util.Wiretap;
 using Serilog.Events;
 using Serilog.Formatting;
 using Serilog.Formatting.Display;
+using Wiretap.Data;
 
 namespace Aion.Util.Serilog;
 
@@ -27,11 +29,31 @@ public static class LogEventExtensions
                 return writer.ToString();
             });
         }
+
+        public IEnumerable<LogEvent> WhereLogger<TLoggerName>()
+        {
+            return events.Where(e => e.LoggerIs<TLoggerName>());
+        }
+
+        public IEnumerable<LogEvent> Where(ActivityEvent activityEvent)
+        {
+            return events.Where(e => e.WhereScalar<ActivityEvent>("activity.event", x => x == activityEvent));
+        }
+
+        public LogEvent Single(ActivityEvent activityEvent)
+        {
+            return events.Single(e => e.WhereScalar<ActivityEvent>("activity.event", x => x == activityEvent));
+        }
+
+        public LogEvent Single(ActivityToast activityToast)
+        {
+            return events.Single(e => e.WhereScalar<string>(ActivityToast.Key, x => StringComparer.InvariantCultureIgnoreCase.Equals(x, activityToast.Value)));
+        }
     }
 
     extension(LogEventLevel level)
     {
-        public bool IsGreaterThanOrEqual(Microsoft.Extensions.Logging.LogLevel minLogLevel)
+        public bool WhereMin(Microsoft.Extensions.Logging.LogLevel minLogLevel)
         {
             return level >= minLogLevel switch
             {
@@ -47,21 +69,36 @@ public static class LogEventExtensions
         }
     }
 
-    extension(IReadOnlyDictionary<string, LogEventPropertyValue> properties)
+    extension(LogEvent logEvent)
     {
-        public bool WhereScalar<T>(string name, Func<T, bool>? predicate = null)
+        public bool ScalarExists(string name)
         {
             return
-                properties.TryGetValue(name, out var property)
+                logEvent.Properties.TryGetValue(name, out var property)
+                && property is ScalarValue;
+        }
+
+        public bool LoggerIs<TLoggerName>()
+        {
+            return
+                logEvent.Properties.TryGetValue("SourceContext", out var value)
+                && value is ScalarValue { Value: string name }
+                && StringComparer.OrdinalIgnoreCase.Equals(name, typeof(TLoggerName).FullName);
+        }
+
+        public bool WhereScalar<T>(string name, Func<T, bool> predicate)
+        {
+            return
+                logEvent.Properties.TryGetValue(name, out var property)
                 && property is ScalarValue { Value: T scalar }
-                && (predicate?.Invoke(scalar) ?? true);
+                && predicate(scalar);
         }
 
         [return: NotNullIfNotNull("defaultValue")]
         public T? ScalarOrDefault<T>(string name, T? defaultValue = default)
         {
             return
-                properties.TryGetValue(name, out var property) && property is ScalarValue { Value: T scalar }
+                logEvent.Properties.TryGetValue(name, out var property) && property is ScalarValue { Value: T scalar }
                     ? scalar
                     : defaultValue;
         }
@@ -69,7 +106,8 @@ public static class LogEventExtensions
         public T Scalar<T>(string name)
         {
             return
-                properties.TryGetValue(name, out var property) && property is ScalarValue { Value: T scalar }
+                logEvent.Properties.TryGetValue(name, out var property)
+                && property is ScalarValue { Value: T scalar }
                     ? scalar
                     : throw new ArgumentException($"Unknown scalar '{name}'", nameof(name));
         }

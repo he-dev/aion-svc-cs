@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
+using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Aion.Tests.Util;
 
@@ -100,21 +101,20 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         // core: Create the expected results form the test-case.
         var expected = testCase.Select(ExpectedStepResult.Parse).ToList();
 
-        //var workflowSpec = Assert.NotNull(loadWorkflow.Spec(helloPath.Name, config));
         await executeWorkflow.Invoke(config, []);
 
-        var outros =
+        inMemoryFork
+            .WhereLogger<ExecuteWorkflow>()
+            .Single(ExecuteWorkflow.Toast.ExecutingDefaultSteps);
+
+        var executeStepLasts =
             inMemoryFork
-                .Where(e => e.Properties.WhereScalar<string>(ActivityOutro.Key) && e.Properties.WhereScalar<int>("workflow.step.index"))
-                .Select(e => e.Properties.Scalar<string>(ActivityOutro.Key))
+                .WhereLogger<ExecuteStep>()
+                .Where(ActivityEvent.Last)
+                .Select(e => e.Scalar<string>(ActivityToast.Key))
                 .ToList();
 
-        Assert.Equal(expected.Count, outros.Count);
-
-        foreach (var (e, a) in expected.Zip(outros, (e, a) => (e, a)))
-        {
-            Assert.Equal(e.Outro.Value, a);
-        }
+        Assert.Equal(expected.Select(x => x.Toast.Value), executeStepLasts);
     }
 
     public static IEnumerable<TheoryDataRow<string[]>> TestData()
@@ -153,7 +153,7 @@ public static class StepConfigTest
 
 public record ExpectedStepResult
 {
-    public ActivityOutro Outro { get; init; } = ExecuteStep.Outro.Complete;
+    public ActivityToast Toast { get; init; } = ExecuteStep.Toast.StepComplete;
 
     public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
@@ -161,11 +161,11 @@ public record ExpectedStepResult
     {
         return options.Split(',').Aggregate(new ExpectedStepResult(), (current, option) => option.Trim() switch
         {
-            "skip" => current with { Outro = ExecuteStep.Outro.Disabled },
-            "okay" => current with { Outro = ExecuteStep.Outro.Complete },
-            "fail" => current with { Outro = ExecuteStep.Outro.Failed },
-            "long" => current with { Outro = ExecuteStep.Outro.Complete, Duration = TimeSpan.FromSeconds(3) },
-            "time" => current with { Outro = ExecuteStep.Outro.TimedOut, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
+            "skip" => current with { Toast = ExecuteStep.Toast.StepIsDisabled },
+            "okay" => current with { Toast = ExecuteStep.Toast.StepComplete },
+            "fail" => current with { Toast = ExecuteStep.Toast.StepFailed },
+            "long" => current with { Toast = ExecuteStep.Toast.StepComplete, Duration = TimeSpan.FromSeconds(3) },
+            "time" => current with { Toast = ExecuteStep.Toast.StepTimedOut, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
             _ => current
         });
     }

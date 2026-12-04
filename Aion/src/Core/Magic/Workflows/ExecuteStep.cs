@@ -36,7 +36,7 @@ public class ExecuteStep
 
         if (!step.Enabled)
         {
-            about.Last.With(Outro.Disabled).LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) is disabled.");
+            about.Last.With(Toast.StepIsDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) is disabled.");
             return;
         }
 
@@ -75,7 +75,7 @@ public class ExecuteStep
                     RedirectStandardError = true,
                 };
 
-                // todo: logs process-info
+                about.Tick.With(Toast.StepCommandLine).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, step.Arguments);
 
                 foreach (var (name, value) in step.Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
                 {
@@ -84,39 +84,40 @@ public class ExecuteStep
 
                 if (await startProcess.Invoke(processInfo, linkedCts.Token))
                 {
-                    about.Last.With(Outro.Complete).LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) completes in {activity.duration_ms:l} ms.");
+                    about.Last.With(Toast.StepComplete).LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) completes in {activity.duration_ms:l} ms.");
                 }
                 else
                 {
-                    about.Last.With(Outro.Failed).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) fails after {activity.duration_ms:l} ms.");
+                    about.Last.With(Toast.StepFailed).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) fails after {activity.duration_ms:l} ms.");
                 }
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                about.Last.With(Outro.TimedOut).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) times out after {activity.duration_ms:l} ms.");
+                about.Last.With(Toast.StepTimedOut).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) times out after {activity.duration_ms:l} ms.");
             }
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Outro.Cancelled).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:l} ms.");
+            about.Last.With(Toast.StepWasCancelled).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:l} ms.");
 
             // core: Let the workflow handle the cancellation.
             throw;
         }
         catch (Exception ex)
         {
-            about.Last.With(Outro.Crashed).LogError(ex, "Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) crashes after {activity.duration_ms:l} ms with an exception.");
+            about.Last.With(Toast.StepCrashed).LogError(ex, "Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) crashes after {activity.duration_ms:l} ms with an exception.");
         }
     }
 
-    public static class Outro
+    public static class Toast
     {
-        public static ActivityOutro Complete { get; } = new(nameof(Complete));
-        public static ActivityOutro Disabled { get; } = new(nameof(Disabled));
-        public static ActivityOutro Cancelled { get; } = new(nameof(Cancelled));
-        public static ActivityOutro TimedOut { get; } = new(nameof(TimedOut));
-        public static ActivityOutro Failed { get; } = new(nameof(Failed));
-        public static ActivityOutro Crashed { get; } = new(nameof(Crashed));
+        public static ActivityToast StepComplete { get; } = new(nameof(StepComplete));
+        public static ActivityToast StepCommandLine { get; } = new(nameof(StepCommandLine));
+        public static ActivityToast StepIsDisabled { get; } = new(nameof(StepIsDisabled));
+        public static ActivityToast StepWasCancelled { get; } = new(nameof(StepWasCancelled));
+        public static ActivityToast StepTimedOut { get; } = new(nameof(StepTimedOut));
+        public static ActivityToast StepFailed { get; } = new(nameof(StepFailed));
+        public static ActivityToast StepCrashed { get; } = new(nameof(StepCrashed));
     }
 }

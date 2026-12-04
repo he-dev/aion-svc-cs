@@ -42,11 +42,11 @@ public class FindWorkflowsTest(TestWebApplication testApp) : IClassFixture<TestW
         var results =  findWorkflows.Where("trash/duplicate");
         Assert.Equal(0, results.Count);
 
-        var errors = inMemoryFork.Where(e => e.Level.IsGreaterThanOrEqual(LogLevel.Error)).ToList();
+        var errors = inMemoryFork.Where(e => e.Level.WhereMin(LogLevel.Error)).ToList();
         Assert.Equal(1, errors.Count);
 
-        var workflowName = errors[0].Properties.ScalarOrDefault<string>("workflow.name");
-        var workflowCount = errors[0].Properties.ScalarOrDefault<int>("workflow.count");
+        var workflowName = errors[0].ScalarOrDefault<string>("workflow.name");
+        var workflowCount = errors[0].ScalarOrDefault<int>("workflow.count");
 
         Assert.Equal("trash/duplicate",  workflowName);
         Assert.Equal(2, workflowCount);

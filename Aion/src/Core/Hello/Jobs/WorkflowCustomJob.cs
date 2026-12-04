@@ -30,16 +30,16 @@ public class WorkflowCustomJob
         try
         {
             await executeWorkflow.Invoke(input.WorkflowName, input.WorkflowSteps, cancellationToken);
-            about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");
+            about.Last.LogInformation("Job {job.key} completes in {activity.duration_ms} ms.");
         }
         catch (OperationCanceledException)
         {
-            about.Last.LogError("Job '{job.key}' was canceled after {activity.duration_ms:N0} ms.");
+            about.Last.LogError("Job {job.key} was canceled after {activity.duration_ms} ms.");
         }
         catch (Exception ex)
         {
             // note: This should never happen.
-            about.Last.LogError(ex, "Job '{job.key}' fails after {activity.duration_ms:N0} ms.");
+            about.Last.LogError(ex, "Job {job.key} crashes after {activity.duration_ms} ms.");
             throw new JobExecutionException(ex);
         }
     }

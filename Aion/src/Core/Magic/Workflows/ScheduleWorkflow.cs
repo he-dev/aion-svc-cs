@@ -7,6 +7,7 @@ using Aion.Data.Configs;
 using Aion.Data.JobInputs;
 using Aion.Data.Scheduler;
 using Aion.Util;
+using Aion.Util.Wiretap;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
@@ -61,33 +62,28 @@ public class ScheduleWorkflow
             }
             else
             {
-                logger.Baseline.LogError("Skips workflow '{@workflow.name}' because it does not load.", workflowPath);
+                logger.Baseline.LogError("Skips workflow {@workflow.name} because it does not load.", workflowPath);
             }
         }
     }
 
     private async Task AsCron<TJob>(WorkflowConfig workflow) where TJob : IJob<WorkflowRegularInput>
     {
-        var scheduler = await schedulerFactory.GetScheduler();
-
         using var about = logger.Baseline.BeginScopeAbout<ScheduleWorkflow>
         ([
-            ("workflow.name", workflow.Name),
+            ("workflow.name", workflow.Name)
         ]);
-        about.Zero.Internal.LogDebug(null);
 
+        var scheduler = await schedulerFactory.GetScheduler();
         var cronTrigger =
             (ICronTrigger)TriggerBuilder
                 .Create<TJob>()
                 .WithIdentity(TriggerKey(WorkflowMode.Default, workflow.Name))
-                .UsingInput(new WorkflowRegularInput
-                {
-                    WorkflowName = workflow.Name,
-                })
+                .UsingInput(new WorkflowRegularInput { WorkflowName = workflow.Name })
                 .WithCronSchedule(workflow.Cron)
                 .Build();
 
-        about.Tick.LogDebug("Trigger '{workflow.trigger.key}': {workflow.trigger.cron}", cronTrigger.Key, cronTrigger.CronExpressionString);
+        about.Zero.LogDebug("Scheduling trigger {workflow.trigger.key} as {workflow.trigger.cron}", cronTrigger.Key, cronTrigger.CronExpressionString);
 
         // core: Compare cron expressions only if the workflow is already scheduled.
         if (await scheduler.GetTrigger(cronTrigger.Key) is ICronTrigger { CronExpressionString: { } currentCron })
@@ -95,35 +91,35 @@ public class ScheduleWorkflow
             // core: Compare both cron expressions.
             if (cronTrigger is { CronExpressionString: { } otherCron } && currentCron.Equals(otherCron, StringComparison.InvariantCultureIgnoreCase))
             {
-                about.Last.LogInformation("Workflow schedule for '{workflow.name}' has not changed: '{workflow.trigger.cron}'.", workflow.Name, cronTrigger.CronExpressionString);
+                about.Last.With(Toast.NoChanges).LogInformation
+                (
+                    "Workflow schedule for {workflow.name} has not changed: {workflow.trigger.cron}.",
+                    workflow.Name, cronTrigger.CronExpressionString
+                );
             }
             else
             {
                 if (await scheduler.RescheduleJob(cronTrigger.Key, cronTrigger) is { } next)
                 {
-                    about.Last.LogInformation
+                    about.Last.With(Toast.RescheduleJobComplete).LogInformation
                     (
-                        "Reschedules workflow '{workflow.name}' to '{workflow.trigger.cron}'. Next execution at '{workflow.trigger.next}'.",
-                        workflow.Name,
-                        cronTrigger.CronExpressionString,
-                        next
+                        "Reschedules workflow {workflow.name} to {workflow.trigger.cron}. Next execution at {workflow.trigger.next}.",
+                        workflow.Name, cronTrigger.CronExpressionString, next
                     );
                 }
                 else
                 {
-                    about.Last.LogError("Cannot reschedule '{workflow.name}'.", workflow.Name);
+                    about.Last.LogError("Trigger {workflow.trigger.key} does not exist.", cronTrigger.Key);
                 }
             }
         }
         else
         {
             var next = await scheduler.ScheduleJob<TJob>(cronTrigger, job => job.DisallowConcurrentExecution());
-            about.Last.LogInformation
+            about.Last.With(Toast.ScheduleJobComplete).LogInformation
             (
-                "Schedules workflow '{workflow.name}' to '{workflow.trigger.cron}'. Next execution at '{workflow.trigger.next}'.",
-                workflow.Name,
-                cronTrigger.CronExpressionString,
-                next
+                "Schedules {workflow.trigger.key} to {workflow.trigger.cron}. Next execution at {workflow.trigger.next}.",
+                cronTrigger.Key, cronTrigger.CronExpressionString, next
             );
         }
     }
@@ -169,17 +165,17 @@ public class ScheduleWorkflow
         {
             if (await scheduler.RescheduleJob(trigger.Key, trigger) is { } next)
             {
-                about.Last.LogInformation("Reschedules {workflow.name}. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
+                about.Last.With(Toast.RescheduleJobComplete).LogInformation("Reschedules {workflow.name}. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
             }
             else
             {
-                about.Last.LogError("Cannot reschedule '{workflow.name}'.");
+                about.Last.With(Toast.TriggerDoesNotExist).LogError("Cannot reschedule '{workflow.name}'.");
             }
         }
         else
         {
             var next = await scheduler.ScheduleJob<TJob>(trigger, job => job.DisallowConcurrentExecution());
-            about.Last.LogInformation("Schedules workflows '{workflow.name}'. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
+            about.Last.With(Toast.ScheduleJobComplete).LogInformation("Schedules workflows '{workflow.name}'. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
         }
     }
 
@@ -198,11 +194,11 @@ public class ScheduleWorkflow
             var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
             if (await scheduler.DeleteJob(JobKey.Parse(triggerKey.ToString()), cancellationToken))
             {
-                scope.Last.LogInformation("Deletes job {job.key}.", triggerKey);
+                scope.Last.With(Toast.DeleteJobComplete).LogInformation("Deletes job {job.key}.", triggerKey);
             }
             else
             {
-                scope.Last.LogInformation("Job {job.key} does not exist.");
+                scope.Last.With(Toast.TriggerDoesNotExist).LogInformation("Job {job.key} does not exist.");
             }
         }
         catch (Exception e)
@@ -218,5 +214,14 @@ public class ScheduleWorkflow
             group: $"{mode}://workflows".ToLowerInvariant(),
             name: workflowName.ToLowerInvariant()
         );
+    }
+
+    public static class Toast
+    {
+        public static ActivityToast NoChanges { get; } = new(nameof(NoChanges));
+        public static ActivityToast DeleteJobComplete { get; } = new(nameof(DeleteJobComplete));
+        public static ActivityToast RescheduleJobComplete { get; } = new(nameof(RescheduleJobComplete));
+        public static ActivityToast ScheduleJobComplete { get; } = new(nameof(ScheduleJobComplete));
+        public static ActivityToast TriggerDoesNotExist { get; } = new(nameof(TriggerDoesNotExist));
     }
 }

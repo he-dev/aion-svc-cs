@@ -46,13 +46,13 @@ public class LoadWorkflow
         var extension = Path.GetExtension(workflowPath).ToLowerInvariant();
         if (!Extensions.Contains(extension))
         {
-            logger.Baseline.LogError("Workflow config '{@workflow.name}' has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
+            logger.Baseline.LogError("Workflow config {@workflow.name} has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
             return null;
         }
 
         if (!File.Exists(workflowPath))
         {
-            logger.Baseline.LogError("Workflow config '{@workflow.name}' does not exist.");
+            logger.Baseline.LogError("Workflow config {workflow.name} does not exist.");
             return null;
         }
 
@@ -65,7 +65,7 @@ public class LoadWorkflow
         // core: There can be only one file.
         if (configs.SingleOrDefault(x => x is not null) is not { } config)
         {
-            logger.Baseline.LogError("Workflow config '{@workflow.name}' does not load.");
+            logger.Baseline.LogError("Workflow config {workflow.name} does not load.");
             return null;
         }
 
@@ -97,7 +97,7 @@ public class LoadWorkflow
 
         if (!validateWorkflowConfig.Invoke(config))
         {
-            logger.Baseline.LogError("Workflow config '{@workflow.name}' fails some validations.");
+            logger.Baseline.LogError("Workflow config {workflow.name} fails some validations.");
             return null;
         }
 
@@ -107,7 +107,7 @@ public class LoadWorkflow
         }
         finally
         {
-            logger.Baseline.LogInformation("Workflow config '{@workflow.name}' passes all validations.");
+            logger.Baseline.LogInformation("Workflow config {workflow.name} passes all validations.");
         }
     }
 
@@ -127,7 +127,7 @@ public class LoadWorkflow
             switch (configPaths)
             {
                 case { Count: 0 }:
-                    logger.Baseline.LogDebug("Workflow config default '{workflow.config.name}' does not exist.");
+                    logger.Baseline.LogDebug("Workflow config default {workflow.config.name} does not exist.");
                     break;
 
                 case { Count: 1 }:
@@ -142,7 +142,7 @@ public class LoadWorkflow
 
                 // note: Too many files.
                 default:
-                    logger.Baseline.LogError("Workflow config default '{workflow.config.name}' is ambiguous. Only one file extension is supported.");
+                    logger.Baseline.LogError("Workflow config default {workflow.config.name} is ambiguous. Only one file extension is supported.");
                     break;
             }
 
@@ -187,7 +187,7 @@ public class LoadWorkflow
                 // core: This extension is supported.
                 break;
             default:
-                logger.Internal.LogDebug("Skipping unsupported type: '{path}'", path);
+                logger.Internal.LogDebug("Skipping unsupported type: {path}", path);
                 return null;
         }
 
@@ -207,7 +207,7 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.Baseline.LogError(e, "Workflow config '{workflow.config.path}' fails to load.", path);
+            logger.Baseline.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
             return null;
         }
     }
@@ -220,7 +220,7 @@ public class LoadWorkflow
                 // core: This extension is supported.
                 break;
             default:
-                logger.Internal.LogDebug("Skipping unsupported type: '{path}'", path);
+                logger.Internal.LogDebug("Skipping unsupported type: {path}", path);
                 return null;
         }
 
@@ -237,7 +237,7 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.Baseline.LogError(e, "Workflow config '{workflow.config.path}' fails to load.", path);
+            logger.Baseline.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
             return null;
         }
     }

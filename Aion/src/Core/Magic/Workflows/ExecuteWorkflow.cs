@@ -81,11 +81,11 @@ public class ExecuteWorkflow
         {
             if (customSteps.Count == 0)
             {
-                about.Tick.LogDebug("Executing default steps.");
+                about.Tick.With(Toast.ExecutingDefaultSteps).LogDebug("Executing default steps.");
 
                 if (!workflow.Enabled)
                 {
-                    about.Last.With(Outro.Disabled).LogError("Workflow[{workflow.name:l}] is disabled.", workflow.Name);
+                    about.Last.With(Toast.WorkflowDisabled).LogError("Workflow[{workflow.name:l}] is disabled.", workflow.Name);
                     return;
                 }
 
@@ -97,7 +97,7 @@ public class ExecuteWorkflow
             }
             else
             {
-                about.Tick.LogDebug("Executing custom steps: {workflow.steps}.", customSteps);
+                about.Tick.With(Toast.ExecutingCustomSteps).LogDebug("Executing custom steps: {workflow.steps}.", customSteps);
 
                 foreach (var name in customSteps)
                 {
@@ -108,28 +108,31 @@ public class ExecuteWorkflow
                     }
                     else
                     {
-                        about.Tick.LogError("Skipping step '{workflow.step.name}' because it does not exist.", name);
+                        about.Tick.With(Toast.CustomStepDoesNotExist).LogError("Skipping step {workflow.step.name} because it does not exist.", name);
                     }
                 }
             }
 
-            about.Last.With(Outro.Complete).LogInformation("Workflow {workflow.name} completes in {activity.duration_ms} ms.");
+            about.Last.With(Toast.WorkflowComplete).LogInformation("Workflow {workflow.name} completes in {activity.duration_ms} ms.");
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Outro.Cancelled).LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms} ms.");
+            about.Last.With(Toast.WorkflowCancelled).LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.With(Outro.Crashed).LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms} ms.");
+            about.Last.With(Toast.WorkflowCrashed).LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms} ms.");
         }
     }
 
-    public static class Outro
+    public static class Toast
     {
-        public static ActivityOutro Complete { get; } = new(nameof(Complete));
-        public static ActivityOutro Disabled { get; } = new(nameof(Disabled));
-        public static ActivityOutro Cancelled { get; } = new(nameof(Cancelled));
-        public static ActivityOutro Crashed { get; } = new(nameof(Crashed));
+        public static ActivityToast WorkflowComplete { get; } = new(nameof(WorkflowComplete));
+        public static ActivityToast WorkflowDisabled { get; } = new(nameof(WorkflowDisabled));
+        public static ActivityToast WorkflowCancelled { get; } = new(nameof(WorkflowCancelled));
+        public static ActivityToast WorkflowCrashed { get; } = new(nameof(WorkflowCrashed));
+        public static ActivityToast ExecutingDefaultSteps { get; } = new(nameof(ExecutingDefaultSteps));
+        public static ActivityToast ExecutingCustomSteps { get; } = new(nameof(ExecutingCustomSteps));
+        public static ActivityToast CustomStepDoesNotExist { get; } = new(nameof(CustomStepDoesNotExist));
     }
 }
