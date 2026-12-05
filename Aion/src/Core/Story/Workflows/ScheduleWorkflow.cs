@@ -47,12 +47,12 @@ public class ScheduleWorkflow
         }
         catch (Exception ex)
         {
-            logger.Baseline.LogError(ex, "Workflow polling fails.");
+            logger.Baseline.LogError(ex, "Workflow polling crashes.");
             throw new JobExecutionException(ex);
         }
     }
 
-    public async Task AsCron<TJob>(WorkflowPattern workflowPattern) where TJob : IJob<WorkflowRegularInput>
+    public async Task AsCron<TJob>(WorkflowPattern workflowPattern) where TJob : IJob<WorkflowDefaultInput>
     {
         foreach (var workflowPath in findWorkflows.Where(workflowPattern))
         {
@@ -67,7 +67,7 @@ public class ScheduleWorkflow
         }
     }
 
-    private async Task AsCron<TJob>(WorkflowConfig workflow) where TJob : IJob<WorkflowRegularInput>
+    private async Task AsCron<TJob>(WorkflowConfig workflow) where TJob : IJob<WorkflowDefaultInput>
     {
         using var about = logger.Baseline.BeginScopeAbout<ScheduleWorkflow>
         ([
@@ -79,7 +79,7 @@ public class ScheduleWorkflow
             (ICronTrigger)TriggerBuilder
                 .Create<TJob>()
                 .WithIdentity(TriggerKey(WorkflowMode.Default, workflow.Name))
-                .UsingInput(new WorkflowRegularInput { WorkflowName = workflow.Name })
+                .UsingInput(new WorkflowDefaultInput { WorkflowName = workflow.Name })
                 .WithCronSchedule(workflow.Cron)
                 .Build();
 

@@ -5,11 +5,12 @@ using Aion.Util.Dotnet;
 
 namespace Aion.Data.Configs;
 
+// core: This type is deserialized from .default.[json|yaml]
 public record WorkflowConfigDefault
 {
-    public static readonly string FileName = ".default";
+    public static string FileName => ".default";
 
-    public Dictionary<string, string> Variables { get; init; } =  new();
+    public Dictionary<string, string> Variables { get; init; } = new();
 
     public string? Logger { get; init; }
 

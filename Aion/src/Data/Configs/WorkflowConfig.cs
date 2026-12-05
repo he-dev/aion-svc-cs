@@ -5,7 +5,7 @@ using YamlDotNet.Serialization;
 
 namespace Aion.Data.Configs;
 
-// note: This class is deserialized from workflow JSON.
+// note: This class is deserialized from JSON, or YAML.
 public record WorkflowConfig
 {
     [YamlIgnore]

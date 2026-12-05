@@ -4,31 +4,31 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Data;
+using Aion.Data.JobInputs;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
 
 namespace Aion.Util.Quartz.TriggerListeners;
 
-public class WorkflowCannotExecuteDuringDowntime
+public class VetoWorkflowRegularTriggerDuringDowntime
 (
-    ILogger<WorkflowCannotExecuteDuringDowntime> logger,
+    ILogger<VetoWorkflowRegularTriggerDuringDowntime> logger,
     FindWorkflows findWorkflows
 ) : ITriggerListener
 {
-    public string Name => nameof(WorkflowCannotExecuteDuringDowntime);
+    public string Name => nameof(VetoWorkflowRegularTriggerDuringDowntime);
 
     public async ValueTask<bool> VetoJobExecution(ITrigger trigger, IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
-        var workflowPath = trigger.JobDataMap.GetString(nameof(WorkflowPath))!;
-
-        using var scope = logger.BeginScopeWith(("@workflow.name", workflowPath));
+        var input = context.GetInput<WorkflowDefaultInput>() ?? throw new InvalidOperationException($"Trigger {trigger.Key} is missing its input.");
+        using var scope = logger.BeginScopeWith(("workflow.name", input.WorkflowName));
 
         try
         {
             // core: Get the triggered workflow's path and check its downtime.
-            var workflowMatch = findWorkflows.Where(WorkflowPattern.Parse(workflowPath)).Single();
-            if (await WorkflowDowntime.FromFile(workflowPath) is { } workflowDowntime)
+            var workflowMatch = findWorkflows.Where(input.WorkflowName).Single();
+            if (await WorkflowDowntime.FromFile(workflowMatch) is { } workflowDowntime)
             {
                 if (workflowDowntime.Status == WorkflowDowntimeStatus.Expired)
                 {
@@ -36,7 +36,7 @@ public class WorkflowCannotExecuteDuringDowntime
                     await workflowDowntime.EndsNow();
                 }
 
-                logger.LogDebug("Workflow '{@workflow.name}' is currently {Status}.", workflowPath, workflowDowntime.Status);
+                logger.LogDebug("Workflow {workflow.name} is currently {Status}.", input.WorkflowName, workflowDowntime.Status);
                 return workflowDowntime.Status == WorkflowDowntimeStatus.Ongoing;
             }
         }
@@ -60,7 +60,7 @@ public class WorkflowCannotExecuteDuringDowntime
             return true;
         }
 
-        logger.LogDebug("Workflow '{@workflow.name}' does not have an ongoing downtime.", workflowPath);
+        logger.LogDebug("Workflow {@workflow.name} does not have an ongoing downtime.", input.WorkflowName);
         return false;
     }
 

@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using Aion.Data.Configs;
 using Aion.Data.Scheduler;
-using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;

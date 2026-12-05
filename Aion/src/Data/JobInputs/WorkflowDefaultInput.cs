@@ -1,6 +1,6 @@
 ﻿namespace Aion.Data.JobInputs;
 
-public record WorkflowRegularInput
+public record WorkflowDefaultInput
 {
     public required string WorkflowName { get; init; }
 }

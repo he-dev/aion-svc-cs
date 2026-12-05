@@ -4,8 +4,6 @@ using System.Threading.Tasks;
 using Aion.Core.Hello.Jobs;
 using Aion.Core.Story.Workflows;
 using Aion.Data;
-using Aion.Util;
-using Aion.Util.Serilog;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -20,21 +18,19 @@ public static class WorkflowsEndpoint
     public static void MapWorkflows(this WebApplication app)
     {
         //var workflows = app.MapGroup("api/profiles/{profileName}").AddEndpointFilter<EnsureProfileExists>();
-        var workflows = app.MapGroup("api");
-        workflows.MapGet("workflows", GetWorkflows);
-        workflows.MapPost("workflows:start-now", StartNow);
-        workflows.MapPost("workflows:start-in", StartIn);
-        workflows.MapPost("workflows:start-at", StartAt);
-        workflows.MapPost("workflows:sync", Synchronize);
+        var api = app.MapGroup("api");
+        api.MapGet("workflows", GetWorkflows);
+        api.MapPost("workflows:start-now", StartNow);
+        api.MapPost("workflows:start-in", StartIn);
+        api.MapPost("workflows:start-at", StartAt);
+        api.MapPost("workflows:sync", Synchronize);
     }
 
-    private static async Task<IResult> GetWorkflows(CreateWorkflowSummary createWorkflowSummary, [FromBody] WorkflowQuery? body)
+    private static async Task<IResult> GetWorkflows(GetWorkflowDiagnostics getWorkflowDiagnostics, [FromBody] WorkflowQuery? body)
     {
-        var workflows = await createWorkflowSummary.Where(WorkflowPattern.Parse(body?.Pattern));
+        var workflows = await getWorkflowDiagnostics.Where(WorkflowPattern.Parse(body?.Pattern)).ToListAsync();
         return Results.Ok(workflows);
     }
-
-    // todo: use the return value of ScheduleWorkflow.Invoke.
 
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
@@ -50,15 +46,14 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartIn([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartInBody body)
     {
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = parameters.ForkLogging.Into(inMemoryFork);
+        using var unsubscribe = parameters.ForkLogging.IntoMemory(out var inMemoryFork);
         await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow + body.Wait,
             Steps = body.Steps
         });
 
-        return Results.Accepted($"/api/workflows", new { });
+        return Results.Accepted($"/api/workflows", new { events = inMemoryFork.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}") });
     }
 
     private static async Task<IResult> StartAt([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartAtBody body)
@@ -76,8 +71,7 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> Synchronize([AsParameters] ScheduleRequest parameters)
     {
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = parameters.ForkLogging.Into(inMemoryFork);
+        using var unsubscribe = parameters.ForkLogging.IntoMemory(out var inMemoryFork);
 
         await parameters.ScheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
 
@@ -87,7 +81,7 @@ public static class WorkflowsEndpoint
                 .GroupBy
                 (
                     e => e.ScalarOrDefault<string>("workflow.name") ?? "(other)",
-                    e => e, (workflow, events) => new { workflow, events = events.Format("{Level:u3} [{activity.event}] {Message:lj}").ToList() }
+                    e => e, (workflow, events) => new { workflow, events = events.Format("{Level:u3} [{activity.event}] {Message:j}").ToList() }
                 )
                 .ToList();
 

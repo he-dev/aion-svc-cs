@@ -15,9 +15,9 @@ public class WorkflowDefaultJob
 (
     ILogger<WorkflowDefaultJob> logger,
     ExecuteWorkflow executeWorkflow
-) : IJob<WorkflowRegularInput>
+) : IJob<WorkflowDefaultInput>
 {
-    public async ValueTask Execute(IJobExecutionContext context, WorkflowRegularInput input, CancellationToken cancellationToken = default)
+    public async ValueTask Execute(IJobExecutionContext context, WorkflowDefaultInput input, CancellationToken cancellationToken = default)
     {
         using var about = logger.Internal.BeginScopeAbout<WorkflowDefaultJob>
         ([

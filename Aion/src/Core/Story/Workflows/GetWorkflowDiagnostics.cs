@@ -1,0 +1,108 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using Aion.Data;
+using Aion.Util;
+using Aion.Util.Quartz;
+using Microsoft.Extensions.Logging;
+using Quartz;
+using Wiretap.Core;
+using Wiretap.Extensions.Serilog.Core;
+
+namespace Aion.Core.Story.Workflows;
+
+public class GetWorkflowDiagnostics
+(
+    ILogger<GetWorkflowDiagnostics> logger,
+    ForkLogging forkLogging,
+    FindWorkflows findWorkflows,
+    LoadWorkflow loadWorkflow,
+    ISchedulerFactory schedulerFactory
+)
+{
+    public async IAsyncEnumerable<WorkflowDiagnostics> Where
+    (
+        WorkflowPattern workflowPattern,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
+    {
+        var utcNow = DateTimeOffset.UtcNow; // note: Keeps the timestamp stable for all items.
+
+        var groupMatcher = GroupMatcher<JobKey>.GroupEquals($"{WorkflowMode.Default}://workflows".ToLowerInvariant());
+
+        var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
+        var jobKeys = await scheduler.GetJobKeys(groupMatcher, cancellationToken);
+
+        foreach (var workflowPath in findWorkflows.Where(workflowPattern))
+        {
+            using var scope = logger.BeginScopeWith(("workflow.name", workflowPath.Name));
+            using var unsubscribe = forkLogging.IntoMemory(out var inMemoryFork);
+
+            if (await loadWorkflow.Config(workflowPath) is { } workflow)
+            {
+                var logs =
+                    inMemoryFork
+                        .WhereMin(LogLevel.Information)
+                        .Format("{Level:u3} [{activity.event}] {Message:j}")
+                        .ToImmutableList();
+
+                var jobKey = jobKeys.SingleOrDefault(x => x.Name.Equals(workflowPath.Name, StringComparison.InvariantCultureIgnoreCase));
+                var triggers = jobKey is not null ? await scheduler.GetTriggersOfJob(jobKey, cancellationToken) : [];
+
+                var next =
+                    triggers
+                        .SelectMany(t => t.FiresAt(utcNow).Take(3)).Select(n => n.ToLocalTime())
+                        .ToImmutableList();
+
+                if (next is { Count: 0 })
+                {
+                    next =
+                        TriggerBuilder
+                            .Create()
+                            .WithCronSchedule(workflow.Cron)
+                            .Build()
+                            .FiresAt(utcNow)
+                            .Take(3)
+                            .Select(x => x.ToLocalTime())
+                            .ToImmutableList();
+                }
+
+
+                yield return new WorkflowDiagnostics
+                (
+                    Name: workflow.Name,
+                    Enabled: workflow.Enabled,
+                    Cron: workflow.Cron,
+                    Next: next,
+                    Steps: workflow.Steps.Length,
+                    JobKey: jobKey,
+                    TriggerKeys: triggers?.Select(t => t.Key).ToImmutableList(),
+                    Logs: logs
+                );
+            }
+            else
+            {
+                var logs =
+                    inMemoryFork
+                        .WhereMin(LogLevel.Error)
+                        .Format("{Level:u3} [{activity.event}] {Message:lj}")
+                        .ToImmutableList();
+
+                yield return new WorkflowDiagnostics
+                (
+                    Name: workflowPath.Name,
+                    Enabled: null,
+                    Cron: null,
+                    Next: null,
+                    Steps: null,
+                    JobKey: null,
+                    TriggerKeys: null,
+                    Logs: logs
+                );
+            }
+        }
+    }
+}

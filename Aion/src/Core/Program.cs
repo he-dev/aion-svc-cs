@@ -30,7 +30,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-//builder.Services.AddOptions<>();
 builder.Services.ConfigureFromSection<SchedulerOptions>(builder.Configuration);
 builder.Services.AddSingleton<IValidateOptions<SchedulerOptions>, SchedulerOptionsValidation>();
 builder.Services.AddSingleton<IPostConfigureOptions<SchedulerOptions>, SchedulerOptionsPostConfigure>();
@@ -68,24 +67,30 @@ builder
         // note: This is by far one of the dumbest parameter names with an even dumber docstring.
     }, preserveStaticLogger: true);
 
-builder.Services.AddSingleton(x => x.GetRequiredService<IHostEnvironment>().ContentRootFileProvider);
+// note: Currently not used anywhere.
+//builder.Services.AddSingleton(x => x.GetRequiredService<IHostEnvironment>().ContentRootFileProvider);
 
 builder.Services.AddScoped<WorkflowDefaultJob>();
 builder.Services.AddScoped<WorkflowPollingJob>();
 
-builder.Services.AddScoped<ValidateWorkflowConfig>();
-builder.Services.AddScoped<ValidateWorkflowConfigDefault>();
-builder.Services.AddScoped<FindWorkflows>();
-builder.Services.AddScoped<LoadWorkflow>();
-builder.Services.AddScoped<ExecuteWorkflow>();
-builder.Services.AddScoped<ExecuteStep>();
-builder.Services.AddScoped<IStartProcess, StartProcess>();
-builder.Services.AddScoped<WorkflowPollingMustBeEnabled>();
-builder.Services.AddScoped<WorkflowCannotExecuteDuringDowntime>();
+builder.Services.AddSingleton<ValidateWorkflowConfig>();
+builder.Services.AddSingleton<ValidateWorkflowConfigDefault>();
+builder.Services.AddSingleton<ScheduleWorkflow>();
+builder.Services.AddSingleton<FindWorkflows>();
+builder.Services.AddSingleton<LoadWorkflow>();
+builder.Services.AddSingleton<ExecuteWorkflow>();
+builder.Services.AddSingleton<ExecuteStep>();
+builder.Services.AddSingleton<StartProcess>();
+builder.Services.AddSingleton<GetWorkflowDiagnostics>();
+builder.Services.AddSingleton<CreateLogger>();
+
+builder.Services.AddSingleton<GetDowntimes>();
+builder.Services.AddSingleton<StartDowntime>();
+builder.Services.AddSingleton<EndDowntime>();
 
 builder.Services.AddQuartz(configure =>
 {
-    configure.AddTriggerListener<WorkflowPollingMustBeEnabled>(WorkflowPollingMustBeEnabled.Matchers);
+    configure.AddTriggerListener<PauseWorkflowPollingWhenDisabled>(PauseWorkflowPollingWhenDisabled.Matchers);
     //configure.AddTriggerListener<WorkflowCannotExecuteDuringDowntime>(GroupMatcher<TriggerKey>.GroupStartsWith(nameof(WorkflowExecutionJob)));
 
     configure.UseInMemoryStore(options =>
@@ -106,14 +111,6 @@ builder.Services.AddQuartzHostedService(options =>
 });
 
 
-builder.Services.AddScoped<CreateWorkflowSummary>();
-builder.Services.AddScoped<CreateLogger>();
-builder.Services.AddScoped<ScheduleWorkflow>();
-builder.Services.AddScoped<ExecuteWorkflow>();
-builder.Services.AddScoped<GetProfileTriggers>();
-builder.Services.AddScoped<GetDowntimes>();
-builder.Services.AddScoped<StartDowntime>();
-builder.Services.AddScoped<EndDowntime>();
 
 builder.Services.AddProblemDetails();
 //builder.Services.AddExceptionHandler<WorkflowNotExecutableExceptionHandler>();
@@ -139,7 +136,7 @@ app.MapDowntimes();
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    logger.Baseline.Snap<Program>().LogInformation("Scheduler starts.");
+    logger.Baseline.Snap<Program>().LogInformation("Aion is starting...");
     await scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>().Polling<WorkflowPollingJob>();
 }
 

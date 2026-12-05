@@ -15,7 +15,7 @@ public record SchedulerOptions
 public record WorkflowPolling
 {
     public string Cron { get; init; } = null!;
-    public bool Disabled { get; init; }
+    public bool Enabled { get; init; } = true;
 }
 
 public record Repository

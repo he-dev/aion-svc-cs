@@ -29,9 +29,9 @@ public class FindWorkflows
 
         about.Tick.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
 
-        var matcher = new Matcher(StringComparison.InvariantCultureIgnoreCase);
+        var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. pattern]);
-        matcher.AddExcludePatterns(["**/.profile.json", "loggers/**"]);
+        matcher.AddExcludePatterns(["**/.default.json", "**/.default.yaml", "**/.default.yml", "loggers/**"]);
 
         var result = matcher.Execute(new DirectoryInfoWrapper(new DirectoryInfo(workflowsDirectory)));
 

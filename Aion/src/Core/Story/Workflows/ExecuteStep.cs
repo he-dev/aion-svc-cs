@@ -17,7 +17,7 @@ namespace Aion.Core.Story.Workflows;
 public class ExecuteStep
 (
     ILogger<ExecuteStep> logger,
-    IStartProcess startProcess
+    StartProcess startProcess
 )
 {
     public async Task AsProcess

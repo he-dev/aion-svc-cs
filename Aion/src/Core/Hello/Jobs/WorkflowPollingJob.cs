@@ -27,11 +27,11 @@ internal class WorkflowPollingJob
         try
         {
             await scheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
-            about.Last.LogInformation("Job '{job.key}' completes in {activity.duration_ms:N0} ms.");
+            about.Last.WithToast("Complete").LogInformation("Job {job.key} completes in {activity.duration_ms} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.LogError(ex, "Job '{job.key}' fails after {activity.duration_ms:N0} ms.");
+            about.Last.WithToast("Crashed").LogError(ex, "Job {job.key} crashes after {activity.duration_ms} ms.");
             throw new JobExecutionException(ex);
         }
     }
