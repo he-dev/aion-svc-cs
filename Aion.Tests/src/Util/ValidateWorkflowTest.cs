@@ -9,25 +9,25 @@ using Xunit;
 
 namespace Aion.Tests.Util;
 
-public class ValidateWorkflowConfigDefaultTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
+public class ValidateWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {
     [Fact]
-    public void EmptyProfileIsValid()
+    public void EmptyDefaultIsValid()
     {
         using var scope = testApp.Services.CreateScope();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflowConfigDefault>();
+        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
         var profile = new WorkflowConfigDefault();
-        Assert.True(validateWorkflowProfile.That(profile));
+        Assert.True(validateWorkflowProfile.Default(profile));
     }
 
     [Fact]
     public void ExistingLoggerIsValid()
     {
         using var scope = testApp.Services.CreateScope();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflowConfigDefault>();
+        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
 
         var profile = new WorkflowConfigDefault { Logger = "file-28-days" };
-        Assert.True(validateWorkflowProfile.That(profile));
+        Assert.True(validateWorkflowProfile.Default(profile));
     }
 
     [Fact]
@@ -35,14 +35,14 @@ public class ValidateWorkflowConfigDefaultTest(TestWebApplication testApp) : ICl
     {
         using var scope = testApp.Services.CreateScope();
         var forkLogging = scope.ServiceProvider.GetRequiredService<ForkLogging>();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflowConfigDefault>();
+        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
 
         var inMemoryFork = new InMemoryFork();
         using var unsubscribe = forkLogging.Into(inMemoryFork);
 
         // test: This logger does not exist.
         var profile = new WorkflowConfigDefault { Logger = "fake-28-days" };
-        Assert.False(validateWorkflowProfile.That(profile));
+        Assert.False(validateWorkflowProfile.Default(profile));
 
         var errors = inMemoryFork.WhereMin(LogLevel.Error).ToList();
         Assert.Equal(1, errors.Count);

@@ -31,7 +31,7 @@ public class WorkflowDefaultJob
         try
         {
             await executeWorkflow.Invoke(input.WorkflowName, ImmutableList<string>.Empty, cancellationToken);
-            about.Last.LogInformation("Job {job.key} completes in {activity.duration_ms} ms.");
+            about.Last.LogInformation("Job {job.key} completes in {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

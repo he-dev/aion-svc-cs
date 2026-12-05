@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Data;
@@ -29,14 +28,13 @@ public class ScheduleWorkflow
     public async Task Polling<TJob>() where TJob : IJob
     {
         var scheduler = await schedulerFactory.GetScheduler();
-        var schedulerHome = schedulerOptions.Value.Repository.Path;
 
         try
         {
             var trigger =
                 TriggerBuilder
                     .Create<TJob>()
-                    .WithIdentity(group: "job://polling", name: Path.GetDirectoryName(schedulerHome)!)
+                    .WithIdentity(group: "job://polling", name: schedulerOptions.Value.Repository.Name)
                     .WithCronSchedule(schedulerOptions.Value.Polling.Cron)
                     .StartAt(DateTimeOffset.UtcNow + schedulerOptions.Value.StartDelay)
                     .Build();
@@ -62,7 +60,7 @@ public class ScheduleWorkflow
             }
             else
             {
-                logger.Baseline.LogError("Skips workflow {@workflow.name} because it does not load.", workflowPath);
+                logger.Baseline.LogError("Skips workflow {workflow.name} because it does not load.", workflowPath.Name);
             }
         }
     }
@@ -165,17 +163,17 @@ public class ScheduleWorkflow
         {
             if (await scheduler.RescheduleJob(trigger.Key, trigger) is { } next)
             {
-                about.Last.With(Toast.RescheduleJobComplete).LogInformation("Reschedules {workflow.name}. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
+                about.Last.With(Toast.RescheduleJobComplete).LogInformation("Reschedules {workflow.name}. Next execution at {workflow.trigger.next}.", workflow.Name, next);
             }
             else
             {
-                about.Last.With(Toast.TriggerDoesNotExist).LogError("Cannot reschedule '{workflow.name}'.");
+                about.Last.With(Toast.TriggerDoesNotExist).LogError("Cannot reschedule {workflow.name}.");
             }
         }
         else
         {
             var next = await scheduler.ScheduleJob<TJob>(trigger, job => job.DisallowConcurrentExecution());
-            about.Last.With(Toast.ScheduleJobComplete).LogInformation("Schedules workflows '{workflow.name}'. Next execution at '{workflow.trigger.next}'.", workflow.Name, next);
+            about.Last.With(Toast.ScheduleJobComplete).LogInformation("Schedules workflows {workflow.name}. Next execution at {workflow.trigger.next}.", workflow.Name, next);
         }
     }
 

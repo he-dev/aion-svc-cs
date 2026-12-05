@@ -114,15 +114,15 @@ public class ExecuteWorkflow
                 }
             }
 
-            about.Last.With(Toast.WorkflowComplete).LogInformation("Workflow {workflow.name} completes in {activity.duration_ms} ms.");
+            about.Last.With(Toast.WorkflowComplete).LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Toast.WorkflowCancelled).LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms} ms.");
+            about.Last.With(Toast.WorkflowCancelled).LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.With(Toast.WorkflowCrashed).LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms} ms.");
+            about.Last.With(Toast.WorkflowCrashed).LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms:N0} ms.");
         }
     }
 

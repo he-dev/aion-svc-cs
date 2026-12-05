@@ -48,11 +48,11 @@ public class FindWorkflows
         {
             foreach (var workflow in ambiguous[true])
             {
-                about.Tick.LogError("Workflow {workflow.name} is ambiguous {workflow.count:l} times.", workflow.Key, workflow.Count());
+                about.Tick.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
             }
         }
 
-        about.Last.LogInformation("There are {workflow.count:l} workflows matching {workflow.pattern}.", matches.Count, pattern.Value);
+        about.Last.LogInformation("There are {workflow.count} workflows matching {workflow.pattern}.", matches.Count, pattern.Value);
 
         return [.. ambiguous[false].SelectMany(pathGroup => pathGroup)];
     }

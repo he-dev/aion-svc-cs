@@ -23,8 +23,7 @@ public class LoadWorkflow
     ILogger<LoadWorkflow> logger,
     IOptions<SchedulerOptions> schedulerOptions,
     FindWorkflows findWorkflows,
-    ValidateWorkflowConfig validateWorkflowConfig,
-    ValidateWorkflowConfigDefault validateWorkflowConfigDefault
+    ValidateWorkflow validateWorkflow
 )
 {
     private static readonly IImmutableList<string> Extensions = [".json", ".yaml", ".yml"];
@@ -95,7 +94,7 @@ public class LoadWorkflow
             Logger = config.Logger ?? configDefault.Logger
         };
 
-        if (!validateWorkflowConfig.Invoke(config))
+        if (!validateWorkflow.Config(config))
         {
             logger.Baseline.LogError("Workflow config {workflow.name} fails some validations.");
             return null;
@@ -152,7 +151,7 @@ public class LoadWorkflow
         } while (directory.Depth() >= rootDepth);
 
         return
-            validateWorkflowConfigDefault.That(configDefault)
+            validateWorkflow.Default(configDefault)
                 ? configDefault
                 : WorkflowConfigDefault.Empty;
     }

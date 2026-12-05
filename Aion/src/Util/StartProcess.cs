@@ -11,6 +11,16 @@ public class StartProcess(ILogger<StartProcess> logger)
 {
     private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// Starts the specified process.
+    /// </summary>
+    /// <remarks>
+    /// Logs such properties as: <c>process.id</c>, <c>process.file_name</c>, <c>process.arguments</c>, <c>process.exit_code</c>,
+    /// <c>process.stdout</c>, <c>process.stderr</c>
+    /// </remarks>
+    /// <param name="startInfo">Which process to start with what arguments.</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     public async Task<bool> Invoke(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
         using var about = logger.Internal.BeginScopeAbout<StartProcess>();
@@ -31,7 +41,7 @@ public class StartProcess(ILogger<StartProcess> logger)
         {
             if (process.Start())
             {
-                about.Tick.LogDebug("Process {process.id:l} started.", process.Id);
+                about.Tick.LogDebug("Process {process.id} started.", process.Id);
 
                 // core: Background processes are not allowed to expect any input. Not respecting the EOF means for them, they're gonna hit the timeout.
                 process.StandardInput.Close();
@@ -43,7 +53,7 @@ public class StartProcess(ILogger<StartProcess> logger)
                 await process.WaitForExitAsync(cancellationToken);
                 await Task.WhenAll(stdOutCompletion.Task, stdErrCompletion.Task).WaitAsync(cancellationToken);
 
-                about.Last.LogInformation("Process {process.id:l} exited with code {process.exit_code:l}.", process.Id, process.ExitCode);
+                about.Last.LogInformation("Process {process.id} exited with code {process.exit_code}.", process.Id, process.ExitCode);
 
                 return process.ExitCode == 0;
             }
@@ -58,7 +68,7 @@ public class StartProcess(ILogger<StartProcess> logger)
                 {
                     process.Kill(entireProcessTree: true);
                     // core: Let's give the process a chance to exit.
-                    about.Tick.LogDebug("Waiting {process.kill_timeout_s:l} s for process {process.id:l} to exit.", KillTimeout.TotalSeconds, process.Id);
+                    about.Tick.LogDebug("Waiting {process.kill_timeout_s} s for process {process.id} to exit.", KillTimeout.TotalSeconds, process.Id);
                     using var killCtc = new CancellationTokenSource(KillTimeout);
                     await process.WaitForExitAsync(killCtc.Token);
                     about.Last.LogDebug("Process {process.id} was killed.", process.Id);
@@ -66,15 +76,15 @@ public class StartProcess(ILogger<StartProcess> logger)
             }
             catch (OperationCanceledException)
             {
-                about.Last.LogWarning("Process {process.id:l} could not be be killed within {process.kill_timeout_s:l} s.", process.Id, KillTimeout.TotalSeconds);
+                about.Last.LogWarning("Process {process.id} could not be be killed within {process.kill_timeout_s} s.", process.Id, KillTimeout.TotalSeconds);
             }
             catch (InvalidOperationException) when (process.HasExited)
             {
-                about.Last.LogInformation("Process {process.id:l} had already exited.", process.Id);
+                about.Last.LogInformation("Process {process.id} had already exited.", process.Id);
             }
             catch (Exception ex)
             {
-                about.Last.LogError(ex, "Unable to kill process {process.id:l}.", process.Id);
+                about.Last.LogError(ex, "Unable to kill process {process.id}.", process.Id);
             }
 
             throw;

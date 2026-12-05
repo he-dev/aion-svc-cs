@@ -20,6 +20,15 @@ public class ExecuteStep
     StartProcess startProcess
 )
 {
+    /// <summary>
+    /// Executes a step as a process.
+    /// </summary>
+    /// <remarks>
+    /// Logs <c>activity.toast</c>.
+    /// </remarks>
+    /// <param name="step"></param>
+    /// <param name="templateVariables"></param>
+    /// <param name="cancellationToken"></param>
     public async Task AsProcess
     (
         StepConfig step,
@@ -32,11 +41,11 @@ public class ExecuteStep
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
         ]);
-        about.Zero.LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) is executing...");
+        about.Zero.LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is executing...");
 
         if (!step.Enabled)
         {
-            about.Last.With(Toast.StepIsDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) is disabled.");
+            about.Last.With(Toast.StepIsDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is disabled.");
             return;
         }
 
@@ -85,29 +94,29 @@ public class ExecuteStep
 
                 if (await startProcess.Invoke(processInfo, linkedCts.Token))
                 {
-                    about.Last.With(Toast.StepComplete).LogInformation("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) completes in {activity.duration_ms:l} ms.");
+                    about.Last.With(Toast.StepComplete).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) completes in {activity.duration_ms:N0} ms.");
                 }
                 else
                 {
-                    about.Last.With(Toast.StepFailed).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) fails after {activity.duration_ms:l} ms.");
+                    about.Last.With(Toast.StepFailed).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name}) fails after {activity.duration_ms:N0} ms.");
                 }
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                about.Last.With(Toast.StepTimedOut).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) times out after {activity.duration_ms:l} ms.");
+                about.Last.With(Toast.StepTimedOut).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) times out after {activity.duration_ms:N0} ms.");
             }
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Toast.StepWasCancelled).LogError("Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:l} ms.");
+            about.Last.With(Toast.StepWasCancelled).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:N0} ms.");
 
             // core: Let the workflow handle the cancellation.
             throw;
         }
         catch (Exception ex)
         {
-            about.Last.With(Toast.StepCrashed).LogError(ex, "Workflow {workflow.name} step {workflow.step.index:l} ({workflow.step.name:l}) crashes after {activity.duration_ms:l} ms with an exception.");
+            about.Last.With(Toast.StepCrashed).LogError(ex, "Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) crashes after {activity.duration_ms:N0} ms with an exception.");
         }
     }
 

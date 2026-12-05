@@ -34,14 +34,14 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = parameters.ForkLogging.Into(inMemoryFork);
+        using var unsubscribe = parameters.ForkLogging.IntoMemory(out var inMemoryFork);
         await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow,
             Steps = body.Steps
         });
-        return Results.Accepted($"/api/workflows", new { });
+        var log = inMemoryFork.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}");
+        return Results.Accepted($"/api/workflows", new { log });
     }
 
     private static async Task<IResult> StartIn([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartInBody body)
@@ -81,7 +81,7 @@ public static class WorkflowsEndpoint
                 .GroupBy
                 (
                     e => e.ScalarOrDefault<string>("workflow.name") ?? "(other)",
-                    e => e, (workflow, events) => new { workflow, events = events.Format("{Level:u3} [{activity.event}] {Message:j}").ToList() }
+                    e => e, (workflow, events) => new { workflow, events = events.Format("[{Level:u3}] {Message:j}").ToList() }
                 )
                 .ToList();
 
