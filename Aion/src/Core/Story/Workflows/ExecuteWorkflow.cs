@@ -10,12 +10,14 @@ using Aion.Data.Scheduler;
 using Aion.Util;
 using Aion.Util.Scriban;
 using Aion.Util.Serilog;
-using Aion.Util.Wiretap;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wiretap.Core;
+using Wiretap.Data;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 
-namespace Aion.Core.Magic.Workflows;
+namespace Aion.Core.Story.Workflows;
 
 public class ExecuteWorkflow
 (
@@ -81,14 +83,13 @@ public class ExecuteWorkflow
         {
             if (customSteps.Count == 0)
             {
-                about.Tick.With(Toast.ExecutingDefaultSteps).LogDebug("Executing default steps.");
-
                 if (!workflow.Enabled)
                 {
-                    about.Last.With(Toast.WorkflowDisabled).LogError("Workflow[{workflow.name:l}] is disabled.", workflow.Name);
+                    about.Last.With(Toast.NotExecutingDisabledWorkflow).LogError("Workflow {workflow.name} is disabled.", workflow.Name);
                     return;
                 }
 
+                about.Tick.With(Toast.ExecutingDefaultSteps).LogDebug("Executing default steps.");
                 foreach (var step in workflow.Steps)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -128,7 +129,7 @@ public class ExecuteWorkflow
     public static class Toast
     {
         public static ActivityToast WorkflowComplete { get; } = new(nameof(WorkflowComplete));
-        public static ActivityToast WorkflowDisabled { get; } = new(nameof(WorkflowDisabled));
+        public static ActivityToast NotExecutingDisabledWorkflow { get; } = new(nameof(NotExecutingDisabledWorkflow));
         public static ActivityToast WorkflowCancelled { get; } = new(nameof(WorkflowCancelled));
         public static ActivityToast WorkflowCrashed { get; } = new(nameof(WorkflowCrashed));
         public static ActivityToast ExecutingDefaultSteps { get; } = new(nameof(ExecutingDefaultSteps));

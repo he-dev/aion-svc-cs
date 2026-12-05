@@ -7,7 +7,7 @@ using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 
-namespace Aion.Core.Magic.Downtimes;
+namespace Aion.Core.Story.Downtimes;
 
 public class StartDowntime
 (

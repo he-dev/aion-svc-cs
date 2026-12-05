@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Magic.Workflows;
+using Aion.Core.Story.Workflows;
 using Aion.Data;
 using Aion.Util.Dotnet;
 using Aion.Util.Mvc;

@@ -7,6 +7,8 @@ using Aion.Util.Quartz;
 using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Quartz;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 
 namespace Aion.Util;
 
@@ -54,7 +56,7 @@ public class CreateWorkflowSummary
             {
                 var logs =
                     inMemoryFork
-                        .Where(e => e.Level.WhereMin(LogLevel.Information))
+                        .WhereMin(LogLevel.Information)
                         .Format("{Level:u3} [{activity.event}] {Message:lj}")
                         .ToList();
 

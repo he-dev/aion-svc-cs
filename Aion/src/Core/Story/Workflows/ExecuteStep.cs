@@ -8,11 +8,11 @@ using Aion.Data.Configs;
 using Aion.Util;
 using Aion.Util.Dotnet;
 using Aion.Util.Scriban;
-using Aion.Util.Wiretap;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
+using Wiretap.Data;
 
-namespace Aion.Core.Magic.Workflows;
+namespace Aion.Core.Story.Workflows;
 
 public class ExecuteStep
 (
@@ -63,10 +63,11 @@ public class ExecuteStep
                         .Add(TemplateVariable.Step("Name", step.Name))
                         .ToScriptObject();
 
+                var arguments = step.Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).ToList();
                 var processInfo = new ProcessStartInfo
                 {
                     FileName = RenderTemplate.String(step.FileName, scriptObject),
-                    Arguments = step.Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).Join(" ").Trim(),
+                    Arguments = arguments.Join(" ").Trim(),
                     WorkingDirectory = step.WorkingDirectory,
                     CreateNoWindow = true,
                     UseShellExecute = false,
@@ -75,7 +76,7 @@ public class ExecuteStep
                     RedirectStandardError = true,
                 };
 
-                about.Tick.With(Toast.StepCommandLine).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, step.Arguments);
+                about.Tick.With(Toast.StepCommandLine).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, arguments);
 
                 foreach (var (name, value) in step.Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
                 {

@@ -7,15 +7,15 @@ using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 
-namespace Aion.Core.Magic.Downtimes;
+namespace Aion.Core.Story.Downtimes;
 
-public class GetDowntimes
+public class EndDowntime
 (
-    ILogger<GetDowntimes> logger,
+    ILogger<EndDowntime> logger,
     FindWorkflows findWorkflows
 )
 {
-    public async Task<ImmutableList<WorkflowDowntime>> Where(WorkflowPattern workflowPattern)
+    public async Task<IImmutableList<WorkflowDowntime>> Now(WorkflowPattern workflowPattern)
     {
         using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern));
 
@@ -25,14 +25,15 @@ public class GetDowntimes
         {
             try
             {
-                if (await WorkflowDowntime.FromFile(workflowPath) is { } lockFile)
+                if (await WorkflowDowntime.FromFile(workflowPath) is { } workflowDowntime)
                 {
-                    workflowDowntimes.Add(lockFile);
+                    await workflowDowntime.EndsNow();
+                    workflowDowntimes.Add(workflowDowntime);
                 }
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Unable to load lock file '{LockFileName}'.", workflowPath);
+                logger.LogError(ex, "Unable to end downtime for '{WorkflowPath}'.", workflowPath);
             }
         }
 

@@ -1,11 +1,11 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Quartz;
+using Wiretap.Extensions.Serilog.Core;
 
 namespace Aion.Tests;
 
@@ -25,13 +25,12 @@ public sealed class TestWebApplication : WebApplicationFactory<Program>
             services.Remove(quartzHostedService);
         });
     }
-
-    public TestScope BeginServicesScope() => new(Services.CreateScope());
 }
 
-public class TestScope(IServiceScope serviceScope) : IDisposable, IServiceProvider
+public static class ServiceScopeExtensions
 {
-    public object? GetService(Type serviceType) => serviceScope.ServiceProvider.GetService(serviceType);
-
-    public void Dispose() => serviceScope.Dispose();
+    extension(IServiceScope scope)
+    {
+        public ForkLogging ForkLogging => scope.ServiceProvider.GetRequiredService<ForkLogging>();
+    }
 }

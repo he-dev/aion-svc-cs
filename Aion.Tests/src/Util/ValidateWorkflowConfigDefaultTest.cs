@@ -1,11 +1,10 @@
 ﻿using System.Linq;
-using System.Threading.Tasks;
-using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Util;
-using Aion.Util.Serilog;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 using Xunit;
 
 namespace Aion.Tests.Util;
@@ -45,7 +44,7 @@ public class ValidateWorkflowConfigDefaultTest(TestWebApplication testApp) : ICl
         var profile = new WorkflowConfigDefault { Logger = "fake-28-days" };
         Assert.False(validateWorkflowProfile.That(profile));
 
-        var errors = inMemoryFork.Where(e => e.Level.WhereMin(LogLevel.Error)).ToList();
+        var errors = inMemoryFork.WhereMin(LogLevel.Error).ToList();
         Assert.Equal(1, errors.Count);
 
         var profileIssue = errors[0].ScalarOrDefault<string>("workflow.profile.issue");

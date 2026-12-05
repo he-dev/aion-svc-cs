@@ -26,6 +26,8 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\wiretap-cs\Wiretap.Extentions.Serilog\Wiretap.Extentions.Serilog.csproj" />
+        <ProjectReference Include="..\..\wiretap-cs\Wiretap\Wiretap.csproj" />
         <ProjectReference Include="..\Aion.Npc\Aion.Npc.csproj" />
         <ProjectReference Include="..\Aion\Aion.csproj"/>
     </ItemGroup>

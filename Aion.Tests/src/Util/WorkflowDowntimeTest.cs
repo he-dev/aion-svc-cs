@@ -2,7 +2,6 @@
 using System.IO;
 using System.Threading.Tasks;
 using Aion.Data;
-using Aion.Util;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
 

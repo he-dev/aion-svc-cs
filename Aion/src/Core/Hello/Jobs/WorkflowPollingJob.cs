@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Aion.Core.Magic.Workflows;
+using Aion.Core.Story.Workflows;
 using Aion.Data;
 using Microsoft.Extensions.Logging;
 using Quartz;

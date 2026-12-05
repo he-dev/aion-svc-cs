@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Aion.Data.Templating;
+using Aion.Data.Scriban;
 using Scriban;
 using Scriban.Functions;
 using Scriban.Parsing;

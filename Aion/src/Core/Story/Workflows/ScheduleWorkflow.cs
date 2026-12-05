@@ -7,13 +7,13 @@ using Aion.Data.Configs;
 using Aion.Data.JobInputs;
 using Aion.Data.Scheduler;
 using Aion.Util;
-using Aion.Util.Wiretap;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
 using Wiretap.Core;
+using Wiretap.Data;
 
-namespace Aion.Core.Magic.Workflows;
+namespace Aion.Core.Story.Workflows;
 
 public class ScheduleWorkflow
 (

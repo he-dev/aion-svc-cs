@@ -1,14 +1,11 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Aion.Core.Hello.Jobs;
-using Aion.Core.Magic.Workflows;
+using Aion.Core.Story.Workflows;
 using Aion.Data;
-using Aion.Util.Serilog;
-using Aion.Util.Wiretap;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using Wiretap.Data;
+using Wiretap.Extensions.Serilog.Core;
 using Xunit;
 
 namespace Aion.Tests.Util;
@@ -29,11 +26,8 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
     public async Task CanScheduleWorkflow()
     {
         using var scope = testApp.Services.CreateScope();
-        var forkLogging = scope.ServiceProvider.GetRequiredService<ForkLogging>();
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
-
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = forkLogging.Into(inMemoryFork);
+        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
 
         await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.json");
 
@@ -49,11 +43,8 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
     public async Task CanRescheduleWorkflow()
     {
         using var scope = testApp.Services.CreateScope();
-        var forkLogging = scope.ServiceProvider.GetRequiredService<ForkLogging>();
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
-
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = forkLogging.Into(inMemoryFork);
+        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
 
         await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.json");
 

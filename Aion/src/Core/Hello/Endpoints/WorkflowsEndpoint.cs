@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Aion.Core.Hello.Jobs;
-using Aion.Core.Magic.Workflows;
+using Aion.Core.Story.Workflows;
 using Aion.Data;
 using Aion.Util;
 using Aion.Util.Serilog;
@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 
 namespace Aion.Core.Hello.Endpoints;
 
@@ -81,7 +83,7 @@ public static class WorkflowsEndpoint
 
         var results =
             inMemoryFork
-                .Where(e => e.Level.WhereMin(LogLevel.Information))
+                .WhereMin(LogLevel.Information)
                 .GroupBy
                 (
                     e => e.ScalarOrDefault<string>("workflow.name") ?? "(other)",

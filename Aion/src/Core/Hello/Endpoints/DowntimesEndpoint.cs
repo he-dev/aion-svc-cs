@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Magic.Downtimes;
+using Aion.Core.Story.Downtimes;
 using Aion.Data;
 using Aion.Util.Mvc;
 using Microsoft.AspNetCore.Builder;

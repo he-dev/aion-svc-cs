@@ -4,15 +4,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aion.Core.Magic.Workflows;
-using Aion.Data;
+using Aion.Core.Story.Workflows;
 using Aion.Data.Configs;
 using Aion.Util;
-using Aion.Util.Serilog;
-using Aion.Util.Wiretap;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wiretap.Data;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 using Xunit;
 using ActivityEvent = Wiretap.Data.ActivityEvent;
 
@@ -60,16 +60,40 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
     }
 
     [Fact]
+    public async Task CanRenderVariables2()
+    {
+        using var scope = testApp.Services.CreateScope();
+        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
+        var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
+        using var unsubscribeFork = scope.ForkLogging.IntoMemory(out var inMemoryFork);
+
+        var workflowPaths = findWorkflows.Where("**/variables");
+        var workflowSpec = await loadWorkflow.Config(workflowPaths.Single());
+        await executeWorkflow.Invoke(workflowSpec!, []);
+
+        var toast = inMemoryFork.Single(ExecuteStep.Toast.StepCommandLine);
+        var arguments = toast.Sequence<string>("workflow.step.arguments").ToList();
+
+        Assert.Equal(8, arguments.Count);
+        Assert.Equal("one", arguments[0]);
+        Assert.Equal("aion-1", arguments[1]);
+        Assert.Equal("tests/variables", arguments[2]);
+        Assert.Equal("Default", arguments[3]);
+        Assert.Equal("0", arguments[4]);
+        Assert.Equal("zero", arguments[5]);
+        ActivityTraceId.CreateFromString(arguments[6]);
+        ActivitySpanId.CreateFromString(arguments[7]);
+    }
+
+    [Fact]
     public async Task CanExecuteWorkflow()
     {
-        using var scope = testApp.BeginServicesScope();
-        var forkLogging = scope.GetRequiredService<ForkLogging>();
-        var findWorkflows = scope.GetRequiredService<FindWorkflows>();
-        var loadWorkflow = scope.GetRequiredService<LoadWorkflow>();
-        var executeWorkflow = scope.GetRequiredService<ExecuteWorkflow>();
-
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribeFork = forkLogging.Into(inMemoryFork);
+        using var scope = testApp.Services.CreateScope();
+        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
+        var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
+        using var unsubscribeFork = scope.ForkLogging.IntoMemory(out var inMemoryFork);
 
         var workflowPaths = findWorkflows.Where("**/tests/one-step");
         var workflowSpec = await loadWorkflow.Config(workflowPaths.Single());
@@ -83,14 +107,11 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
     [MemberData(nameof(TestData))]
     public async Task CanExecuteTypicalWorkflowScenarios(string[] testCase)
     {
-        using var scope = testApp.BeginServicesScope();
-        var forkLogging = scope.GetRequiredService<ForkLogging>();
-        var findWorkflows = scope.GetRequiredService<FindWorkflows>();
-        var loadWorkflow = scope.GetRequiredService<LoadWorkflow>();
-        var executeWorkflow = scope.GetRequiredService<ExecuteWorkflow>();
-
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribeFork = forkLogging.Into(inMemoryFork);
+        using var scope = testApp.Services.CreateScope();
+        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
+        var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
+        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
 
         var helloPath = findWorkflows.Where("tests/hello").Single();
         var helloConfig = Assert.NotNull(await loadWorkflow.Config(helloPath));

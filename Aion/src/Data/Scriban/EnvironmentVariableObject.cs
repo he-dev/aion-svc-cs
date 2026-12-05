@@ -4,7 +4,7 @@ using Scriban.Parsing;
 using Scriban.Runtime;
 using Scriban.Syntax;
 
-namespace Aion.Data.Templating;
+namespace Aion.Data.Scriban;
 
 public class EnvironmentScriptObject : ScriptObject
 {

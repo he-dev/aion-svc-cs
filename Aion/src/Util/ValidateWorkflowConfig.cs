@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
 using Wiretap.Core;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 
 namespace Aion.Util;
 
@@ -82,7 +84,7 @@ public class ValidateWorkflowConfig
         }
 
         about.Last.LogDebug(null);
-        return !inMemoryFork.Any(e => e.Level.WhereMin(LogLevel.Error));
+        return !inMemoryFork.WhereMin(LogLevel.Error).Any();
     }
 
     private void Invoke(StepConfig step, int index)

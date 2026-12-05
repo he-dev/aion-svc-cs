@@ -1,8 +1,8 @@
 ﻿using System;
 using Aion.Core.Hello.Endpoints;
 using Aion.Core.Hello.Jobs;
-using Aion.Core.Magic.Downtimes;
-using Aion.Core.Magic.Workflows;
+using Aion.Core.Story.Downtimes;
+using Aion.Core.Story.Workflows;
 using Aion.Data;
 using Aion.Data.Scheduler;
 using Aion.Util;
@@ -19,7 +19,8 @@ using Microsoft.Extensions.Options;
 using Quartz;
 using Serilog;
 using Wiretap.Core;
-using ExecuteStep = Aion.Core.Magic.Workflows.ExecuteStep;
+using Wiretap.Extensions.Serilog.Core;
+using ExecuteStep = Aion.Core.Story.Workflows.ExecuteStep;
 
 var builder = WebApplication.CreateBuilder(args);
 

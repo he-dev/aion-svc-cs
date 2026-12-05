@@ -18,13 +18,18 @@
         <PackageReference Include="Serilog.Settings.Configuration" Version="11.0.0" />
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
         <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
-        <PackageReference Include="Wiretap" Version="14.0.4" />
+<!--        <PackageReference Include="Wiretap" Version="14.0.4" />-->
         <PackageReference Include="YamlDotNet" Version="18.1.0" />
 
     </ItemGroup>
 
     <ItemGroup>
       <Folder Include="src\Core\Hello\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\wiretap-cs\Wiretap.Extentions.Serilog\Wiretap.Extentions.Serilog.csproj" />
+      <ProjectReference Include="..\..\wiretap-cs\Wiretap\Wiretap.csproj" />
     </ItemGroup>
 
     <PropertyGroup>

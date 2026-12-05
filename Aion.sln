@@ -9,6 +9,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aion.Npc", "Aion.Npc\Aion.N
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aion.Tests", "Aion.Tests\Aion.Tests.csproj", "{CA106A05-E2E2-4833-AC0A-DC9F5D185690}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wiretap", "..\wiretap-cs\Wiretap\Wiretap.csproj", "{65D5880B-677B-46E6-BCB8-AE3A2F3C6FB6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wiretap.Extentions.Serilog", "..\wiretap-cs\Wiretap.Extentions.Serilog\Wiretap.Extentions.Serilog.csproj", "{A4A28F3C-E704-4593-8AD7-FAFD008F657A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +34,13 @@ Global
 		{CA106A05-E2E2-4833-AC0A-DC9F5D185690}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CA106A05-E2E2-4833-AC0A-DC9F5D185690}.Release|Any CPU.Build.0 = Release|Any CPU
 		{CA106A05-E2E2-4833-AC0A-DC9F5D185690}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{65D5880B-677B-46E6-BCB8-AE3A2F3C6FB6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{65D5880B-677B-46E6-BCB8-AE3A2F3C6FB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{65D5880B-677B-46E6-BCB8-AE3A2F3C6FB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{65D5880B-677B-46E6-BCB8-AE3A2F3C6FB6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4A28F3C-E704-4593-8AD7-FAFD008F657A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4A28F3C-E704-4593-8AD7-FAFD008F657A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4A28F3C-E704-4593-8AD7-FAFD008F657A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4A28F3C-E704-4593-8AD7-FAFD008F657A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

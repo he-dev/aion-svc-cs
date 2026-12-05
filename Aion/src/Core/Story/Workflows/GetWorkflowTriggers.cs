@@ -4,7 +4,7 @@ using System.Threading;
 using Microsoft.Extensions.Logging;
 using Quartz;
 
-namespace Aion.Core.Magic.Workflows;
+namespace Aion.Core.Story.Workflows;
 
 public class GetProfileTriggers
 (

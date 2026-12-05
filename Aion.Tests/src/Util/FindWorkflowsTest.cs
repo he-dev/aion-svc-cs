@@ -1,8 +1,9 @@
 ﻿using System.Linq;
 using Aion.Util;
-using Aion.Util.Serilog;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 using Xunit;
 
 namespace Aion.Tests.Util;
@@ -42,7 +43,7 @@ public class FindWorkflowsTest(TestWebApplication testApp) : IClassFixture<TestW
         var results =  findWorkflows.Where("trash/duplicate");
         Assert.Equal(0, results.Count);
 
-        var errors = inMemoryFork.Where(e => e.Level.WhereMin(LogLevel.Error)).ToList();
+        var errors = inMemoryFork.WhereMin(LogLevel.Error).ToList();
         Assert.Equal(1, errors.Count);
 
         var workflowName = errors[0].ScalarOrDefault<string>("workflow.name");
