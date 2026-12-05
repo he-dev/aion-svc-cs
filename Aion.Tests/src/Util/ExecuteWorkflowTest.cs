@@ -29,9 +29,9 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
         using var unsubscribeFork = scope.ForkLogging.IntoMemory(out var inMemoryFork);
 
-        var workflowPaths = findWorkflows.Where("**/variables");
-        var workflowSpec = await loadWorkflow.Config(workflowPaths.Single());
-        await executeWorkflow.Invoke(workflowSpec!, []);
+        var workflowPath = findWorkflows.Where("**/variables").Single();
+        var workflow = await loadWorkflow.Config(workflowPath);
+        await executeWorkflow.Invoke(workflow!, []);
 
         var toast = inMemoryFork.Single(ExecuteStep.Toast.StepCommandLine);
         var arguments = toast.Sequence<string>("workflow.step.arguments").ToList();
@@ -47,23 +47,6 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         ActivitySpanId.CreateFromString(arguments[7]);
     }
 
-    [Fact]
-    public async Task CanExecuteWorkflow()
-    {
-        using var scope = testApp.Services.CreateScope();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
-        var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
-        var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
-        using var unsubscribeFork = scope.ForkLogging.IntoMemory(out var inMemoryFork);
-
-        var workflowPaths = findWorkflows.Where("**/tests/one-step");
-        var workflowSpec = await loadWorkflow.Config(workflowPaths.Single());
-        await executeWorkflow.Invoke(workflowSpec!, []);
-
-        //var exitCodes = inMemoryFork.WhereScalar<int>("workflow.step.exit_code", x => x == 0).ToList();
-        //Assert.Equal(1, exitCodes.Count);
-    }
-
     [Theory]
     [MemberData(nameof(TestData))]
     public async Task CanExecuteTypicalWorkflowScenarios(string[] testCase)
@@ -74,21 +57,24 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
         using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
 
-        var helloPath = findWorkflows.Where("tests/hello").Single();
-        var helloConfig = Assert.NotNull(await loadWorkflow.Config(helloPath));
+        // core: Load the template-workflow.
+        var workflowPath = findWorkflows.Where("tests/hello").Single();
+        var workflow = Assert.NotNull(await loadWorkflow.Config(workflowPath));
 
-        // core: Create a test-config from the test-case.
-        var config = helloConfig with { Steps = [.. testCase.Select(StepConfigTest.Parse)] };
+        // core: Apply the testCase to the workflow.
+        workflow = workflow with { Steps = [.. testCase.Select(StepConfigTest.Parse)] };
 
-        // core: Create the expected results form the test-case.
+        // core: Parse the expected results for the testCase.
         var expected = testCase.Select(ExpectedStepResult.Parse).ToList();
 
-        await executeWorkflow.Invoke(config, []);
+        await executeWorkflow.Invoke(workflow, []);
 
+        // core: Assert it's executing in the default-mode.
         inMemoryFork
             .WhereLogger<ExecuteWorkflow>()
             .Single(ExecuteWorkflow.Toast.ExecutingDefaultSteps);
 
+        // core: Get all the last toasts of each step execution.
         var executeStepLasts =
             inMemoryFork
                 .WhereLogger<ExecuteStep>()
@@ -96,6 +82,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
                 .Select(e => e.Scalar<string>(ActivityToast.Key))
                 .ToList();
 
+        // core: Compare the results.
         Assert.Equal(expected.Select(x => x.Toast.Value), executeStepLasts);
     }
 
