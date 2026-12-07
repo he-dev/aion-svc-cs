@@ -1,20 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Aion.Core.Story.Workflows;
 using Aion.Data.Configs;
 using Aion.Util;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
-using Wiretap.Extensions.Serilog.Data;
 using Xunit;
-using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Aion.Tests.Util;
 
@@ -43,8 +37,8 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         Assert.Equal("Default", arguments[3]);
         Assert.Equal("0", arguments[4]);
         Assert.Equal("zero", arguments[5]);
-        ActivityTraceId.CreateFromString(arguments[6]);
-        ActivitySpanId.CreateFromString(arguments[7]);
+        System.Diagnostics.ActivityTraceId.CreateFromString(arguments[6]);
+        System.Diagnostics.ActivitySpanId.CreateFromString(arguments[7]);
     }
 
     [Theory]
