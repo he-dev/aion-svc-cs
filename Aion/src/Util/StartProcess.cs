@@ -24,7 +24,7 @@ public class StartProcess(ILogger<StartProcess> logger)
     public async Task<bool> Invoke(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
         using var about = logger.Internal.BeginScopeAbout<StartProcess>();
-        about.Zero.LogInformation("Starting process {process.file_name} with arguments {process.arguments}.", startInfo.FileName, startInfo.Arguments);
+        about.First.LogInformation("Starting process {process.file_name} with arguments {process.arguments}.", startInfo.FileName, startInfo.Arguments);
 
         // ReSharper disable once UsingStatementResourceInitialization
         using var process = new Process { StartInfo = startInfo };
@@ -41,7 +41,7 @@ public class StartProcess(ILogger<StartProcess> logger)
         {
             if (process.Start())
             {
-                about.Tick.LogDebug("Process {process.id} started.", process.Id);
+                about.LogDebug("Process {process.id} started.", process.Id);
 
                 // core: Background processes are not allowed to expect any input. Not respecting the EOF means for them, they're gonna hit the timeout.
                 process.StandardInput.Close();
@@ -60,7 +60,7 @@ public class StartProcess(ILogger<StartProcess> logger)
         }
         catch (OperationCanceledException)
         {
-            about.Tick.LogWarning("Process {process.id:l} has been cancelled.", process.Id);
+            about.LogWarning("Process {process.id:l} has been cancelled.", process.Id);
 
             try
             {
@@ -68,7 +68,7 @@ public class StartProcess(ILogger<StartProcess> logger)
                 {
                     process.Kill(entireProcessTree: true);
                     // core: Let's give the process a chance to exit.
-                    about.Tick.LogDebug("Waiting {process.kill_timeout_s} s for process {process.id} to exit.", KillTimeout.TotalSeconds, process.Id);
+                    about.LogDebug("Waiting {process.kill_timeout_s} s for process {process.id} to exit.", KillTimeout.TotalSeconds, process.Id);
                     using var killCtc = new CancellationTokenSource(KillTimeout);
                     await process.WaitForExitAsync(killCtc.Token);
                     about.Last.LogDebug("Process {process.id} was killed.", process.Id);

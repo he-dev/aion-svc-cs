@@ -15,7 +15,7 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
         using var scope = testApp.Services.CreateScope();
         var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
-        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         var workflowPath = findWorkflows.Where("**/hello-cmd").Single();
         var workflowDefault = await loadWorkflow.ConfigDefault(workflowPath);

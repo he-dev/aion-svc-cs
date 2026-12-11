@@ -21,13 +21,13 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
-        using var unsubscribeFork = scope.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribeFork = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         var workflowPath = findWorkflows.Where("**/variables").Single();
         var workflow = await loadWorkflow.Config(workflowPath);
         await executeWorkflow.Invoke(workflow!, []);
 
-        var toast = inMemoryFork.Single(ExecuteStep.Toast.StepCommandLine);
+        var toast = logEvents.Single(e => e.ScalarExists("workflow.step.file_name"));
         var arguments = toast.Sequence<string>("workflow.step.arguments").ToList();
 
         Assert.Equal(8, arguments.Count);
@@ -49,7 +49,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
-        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         // core: Load the template-workflow.
         var workflowPath = findWorkflows.Where("tests/hello").Single();
@@ -64,20 +64,21 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         await executeWorkflow.Invoke(workflow, []);
 
         // core: Assert it's executing in the default-mode.
-        inMemoryFork
+        logEvents
             .WhereLogger<ExecuteWorkflow>()
-            .Single(ExecuteWorkflow.Toast.ExecutingDefaultSteps);
+            .WhereProperty(ExecuteWorkflow.Branch.WhenDefaultSteps)
+            .Single();
 
         // core: Get all the last toasts of each step execution.
         var executeStepLasts =
-            inMemoryFork
+            logEvents
                 .WhereLogger<ExecuteStep>()
-                .Where(ActivityEvent.Last)
-                .Select(e => e.Scalar<string>(ActivityToast.Key))
+                .WhereProperty(ActivityEvent.Last)
+                .Select(e => e.Scalar<string>(ActivityBranch.Name))
                 .ToList();
 
         // core: Compare the results.
-        Assert.Equal(expected.Select(x => x.Toast.Value), executeStepLasts);
+        Assert.Equal(expected.Select(x => x.Branch.Value), executeStepLasts);
     }
 
     public static IEnumerable<TheoryDataRow<string[]>> TestData()
@@ -116,7 +117,7 @@ public static class StepConfigTest
 
 public record ExpectedStepResult
 {
-    public ActivityToast Toast { get; init; } = ExecuteStep.Toast.StepComplete;
+    public ActivityBranch Branch { get; init; } = ActivityBranch.Main;
 
     public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
@@ -124,11 +125,11 @@ public record ExpectedStepResult
     {
         return options.Split(',').Aggregate(new ExpectedStepResult(), (current, option) => option.Trim() switch
         {
-            "skip" => current with { Toast = ExecuteStep.Toast.StepIsDisabled },
-            "okay" => current with { Toast = ExecuteStep.Toast.StepComplete },
-            "fail" => current with { Toast = ExecuteStep.Toast.StepFailed },
-            "long" => current with { Toast = ExecuteStep.Toast.StepComplete, Duration = TimeSpan.FromSeconds(3) },
-            "time" => current with { Toast = ExecuteStep.Toast.StepTimedOut, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
+            "skip" => current with { Branch = ExecuteStep.Branch.WhenDisabled },
+            "okay" => current with { Branch = ActivityBranch.Main },
+            "fail" => current with { Branch = ActivityBranch.Main },
+            "long" => current with { Branch = ActivityBranch.Main, Duration = TimeSpan.FromSeconds(3) },
+            "time" => current with { Branch = ExecuteStep.Branch.WhenTimeout, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
             _ => current
         });
     }

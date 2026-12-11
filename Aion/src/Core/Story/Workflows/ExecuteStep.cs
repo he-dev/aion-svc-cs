@@ -20,15 +20,8 @@ public class ExecuteStep
     StartProcess startProcess
 )
 {
-    /// <summary>
-    /// Executes a step as a process.
-    /// </summary>
-    /// <remarks>
-    /// Logs <c>activity.toast</c>.
-    /// </remarks>
-    /// <param name="step"></param>
-    /// <param name="templateVariables"></param>
-    /// <param name="cancellationToken"></param>
+    /// <summary>Executes a step as a process.</summary>
+    /// <remarks>Logs <c>activity.branch</c>.</remarks>
     public async Task AsProcess
     (
         StepConfig step,
@@ -36,16 +29,17 @@ public class ExecuteStep
         CancellationToken cancellationToken = default
     )
     {
-        using var about = logger.Baseline.BeginScopeAbout<ExecuteStep>
+        using var about = logger.Baseline.BeginScopeAboutCaller
         ([
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
+            ActivityBranch.Unset
         ]);
-        about.Zero.LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is executing...");
+        about.First.With(ActivityBranch.Main).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is executing...");
 
         if (!step.Enabled)
         {
-            about.Last.With(Toast.StepIsDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is disabled.");
+            about.Last.With(Branch.WhenDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is disabled.");
             return;
         }
 
@@ -85,7 +79,7 @@ public class ExecuteStep
                     RedirectStandardError = true,
                 };
 
-                about.Tick.With(Toast.StepCommandLine).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, arguments);
+                about.With(ActivityBranch.Main).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, arguments);
 
                 foreach (var (name, value) in step.Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
                 {
@@ -94,40 +88,36 @@ public class ExecuteStep
 
                 if (await startProcess.Invoke(processInfo, linkedCts.Token))
                 {
-                    about.Last.With(Toast.StepComplete).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) completes in {activity.duration_ms:N0} ms.");
+                    about.Last.With(ActivityBranch.Main).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) completes in {activity.duration_ms:N0} ms.");
                 }
                 else
                 {
-                    about.Last.With(Toast.StepFailed).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name}) fails after {activity.duration_ms:N0} ms.");
+                    about.Last.With(ActivityBranch.Main).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name}) fails after {activity.duration_ms:N0} ms.");
                 }
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                about.Last.With(Toast.StepTimedOut).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) times out after {activity.duration_ms:N0} ms.");
+                about.Last.With(Branch.WhenTimeout).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) times out after {activity.duration_ms:N0} ms.");
             }
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Toast.StepWasCancelled).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:N0} ms.");
+            about.Last.With(Branch.WhenCancelled).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:N0} ms.");
 
             // core: Let the workflow handle the cancellation.
             throw;
         }
         catch (Exception ex)
         {
-            about.Last.With(Toast.StepCrashed).LogError(ex, "Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) crashes after {activity.duration_ms:N0} ms with an exception.");
+            about.Last.With(ActivityBranch.WhenCrash).LogError(ex, "Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) crashes after {activity.duration_ms:N0} ms with an exception.");
         }
     }
 
-    public static class Toast
+    public static class Branch
     {
-        public static ActivityToast StepComplete { get; } = new(nameof(StepComplete));
-        public static ActivityToast StepCommandLine { get; } = new(nameof(StepCommandLine));
-        public static ActivityToast StepIsDisabled { get; } = new(nameof(StepIsDisabled));
-        public static ActivityToast StepWasCancelled { get; } = new(nameof(StepWasCancelled));
-        public static ActivityToast StepTimedOut { get; } = new(nameof(StepTimedOut));
-        public static ActivityToast StepFailed { get; } = new(nameof(StepFailed));
-        public static ActivityToast StepCrashed { get; } = new(nameof(StepCrashed));
+        public static ActivityBranch WhenDisabled { get; } = new(nameof(WhenDisabled));
+        public static ActivityBranch WhenCancelled { get; } = new(nameof(WhenCancelled));
+        public static ActivityBranch WhenTimeout { get; } = new(nameof(WhenTimeout));
     }
 }

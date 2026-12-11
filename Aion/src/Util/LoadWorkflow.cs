@@ -151,7 +151,7 @@ public class LoadWorkflow
         } while (directory.Depth() >= rootDepth);
 
         return
-            validateWorkflow.Default(configDefault)
+            validateWorkflow.ConfigDefault(configDefault)
                 ? configDefault
                 : WorkflowConfigDefault.Empty;
     }

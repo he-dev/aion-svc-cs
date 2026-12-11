@@ -25,7 +25,7 @@ public class ExecuteWorkflow
     IOptions<SchedulerOptions> schedulerOptions,
     LoadWorkflow loadWorkflow,
     CreateLogger createLogger,
-    ForkLogging forkLogging,
+    ObservableSink observableSink,
     ExecuteStep executeStep,
     ScheduleWorkflow scheduleWorkflow
 )
@@ -47,11 +47,11 @@ public class ExecuteWorkflow
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
-        using var about = logger.Baseline.BeginScopeAbout<ExecuteWorkflow>
+        using var about = logger.Baseline.BeginScopeAboutCaller
         ([
             ("workflow.name", workflow.Name),
         ]);
-        about.Zero.LogDebug(null);
+        about.First.LogDebug(null);
 
         var templateVariables =
             ImmutableList<TemplateVariable>
@@ -77,7 +77,7 @@ public class ExecuteWorkflow
         workflowLoggerConfig = workflowLoggerConfig.MapFilePaths(path => RenderTemplate.String(path, scriptObject));
 
         var workflowLogger = createLogger.FromJsonOrDefault(workflowLoggerConfig) ?? global::Serilog.Core.Logger.None;
-        using var unsubscribe = forkLogging.Into(new LoggerFork(workflowLogger));
+        using var unsubscribe = observableSink.Subscribe(workflowLogger.Write);
 
         try
         {
@@ -85,21 +85,24 @@ public class ExecuteWorkflow
             {
                 if (!workflow.Enabled)
                 {
-                    about.Last.With(Toast.NotExecutingDisabledWorkflow).LogError("Workflow {workflow.name} is disabled.", workflow.Name);
+                    about.Last.With(Branch.WhenDisabled).LogError("Workflow {workflow.name} is disabled.", workflow.Name);
                     return;
                 }
 
-                about.Tick.With(Toast.ExecutingDefaultSteps).LogDebug("Executing default steps.");
                 foreach (var step in workflow.Steps)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     await executeStep.AsProcess(step, templateVariables, cancellationToken);
                 }
+
+                about
+                    .Last
+                    .With(Branch.WhenDefaultSteps)
+                    .WithDuration(about.Elapsed)
+                    .LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
             }
             else
             {
-                about.Tick.With(Toast.ExecutingCustomSteps).LogDebug("Executing custom steps: {workflow.steps}.", customSteps);
-
                 foreach (var name in customSteps)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -109,31 +112,41 @@ public class ExecuteWorkflow
                     }
                     else
                     {
-                        about.Tick.With(Toast.CustomStepDoesNotExist).LogError("Skipping step {workflow.step.name} because it does not exist.", name);
+                        about.With(Branch.WhenCustomStepNotFound).LogError("Skipping step {workflow.step.name} because it does not exist.", name);
                     }
                 }
-            }
 
-            about.Last.With(Toast.WorkflowComplete).LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
+                about
+                    .Last
+                    .With(Branch.WhenCustomSteps)
+                    .WithDuration(about.Elapsed)
+                    .LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
+            }
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Toast.WorkflowCancelled).LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms:N0} ms.");
+            about
+                .Last
+                .With(Branch.WhenCancelled)
+                .WithDuration(about.Elapsed)
+                .LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.With(Toast.WorkflowCrashed).LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms:N0} ms.");
+            about
+                .Last
+                .With(ActivityBranch.WhenCrash)
+                .WithDuration(about.Elapsed)
+                .LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms:N0} ms.");
         }
     }
 
-    public static class Toast
+    public static class Branch
     {
-        public static ActivityToast WorkflowComplete { get; } = new(nameof(WorkflowComplete));
-        public static ActivityToast NotExecutingDisabledWorkflow { get; } = new(nameof(NotExecutingDisabledWorkflow));
-        public static ActivityToast WorkflowCancelled { get; } = new(nameof(WorkflowCancelled));
-        public static ActivityToast WorkflowCrashed { get; } = new(nameof(WorkflowCrashed));
-        public static ActivityToast ExecutingDefaultSteps { get; } = new(nameof(ExecutingDefaultSteps));
-        public static ActivityToast ExecutingCustomSteps { get; } = new(nameof(ExecutingCustomSteps));
-        public static ActivityToast CustomStepDoesNotExist { get; } = new(nameof(CustomStepDoesNotExist));
+        public static ActivityBranch WhenDisabled { get; } = new(nameof(WhenDisabled));
+        public static ActivityBranch WhenCancelled { get; } = new(nameof(WhenCancelled));
+        public static ActivityBranch WhenDefaultSteps { get; } = new(nameof(WhenDefaultSteps));
+        public static ActivityBranch WhenCustomSteps { get; } = new(nameof(WhenCustomSteps));
+        public static ActivityBranch WhenCustomStepNotFound { get; } = new(nameof(WhenCustomStepNotFound));
     }
 }

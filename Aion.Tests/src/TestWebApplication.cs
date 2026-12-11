@@ -31,6 +31,6 @@ public static class ServiceScopeExtensions
 {
     extension(IServiceScope scope)
     {
-        public ForkLogging ForkLogging => scope.ServiceProvider.GetRequiredService<ForkLogging>();
+        public ObservableSink ObservableSink => scope.ServiceProvider.GetRequiredService<ObservableSink>();
     }
 }

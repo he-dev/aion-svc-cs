@@ -17,7 +17,7 @@ namespace Aion.Core.Story.Workflows;
 public class GetWorkflowDiagnostics
 (
     ILogger<GetWorkflowDiagnostics> logger,
-    ForkLogging forkLogging,
+    ObservableSink observableSink,
     FindWorkflows findWorkflows,
     LoadWorkflow loadWorkflow,
     ISchedulerFactory schedulerFactory
@@ -39,12 +39,12 @@ public class GetWorkflowDiagnostics
         foreach (var workflowPath in findWorkflows.Where(workflowPattern))
         {
             using var scope = logger.BeginScopeWith(("workflow.name", workflowPath.Name));
-            using var unsubscribe = forkLogging.IntoMemory(out var inMemoryFork);
+            using var unsubscribe = observableSink.SubscribeBuffer(out var logEvents);
 
             if (await loadWorkflow.Config(workflowPath) is { } workflow)
             {
                 var logs =
-                    inMemoryFork
+                    logEvents
                         .WhereMin(LogLevel.Information)
                         .Format("{Level:u3} [{activity.event}] {Message:j}")
                         .ToImmutableList();
@@ -86,7 +86,7 @@ public class GetWorkflowDiagnostics
             else
             {
                 var logs =
-                    inMemoryFork
+                    logEvents
                         .WhereMin(LogLevel.Error)
                         .Format("{Level:u3} [{activity.event}] {Message:lj}")
                         .ToImmutableList();

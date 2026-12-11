@@ -22,12 +22,12 @@ public class FindWorkflows
     public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
     {
         using var about = logger.Baseline.BeginScopeAbout<FindWorkflows>();
-        about.Zero.LogDebug("Searching for workflows by [{pattern}]", [.. pattern]);
+        about.First.LogDebug("Searching for workflows by [{pattern}]", [.. pattern]);
 
         // core: Use the home directory as the base path and not the "home/workflows" so that "workflows" is part of the group name. Otherwise, it would be empty.
         var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 
-        about.Tick.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
+        about.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. pattern]);
@@ -48,7 +48,7 @@ public class FindWorkflows
         {
             foreach (var workflow in ambiguous[true])
             {
-                about.Tick.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
+                about.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
             }
         }
 

@@ -34,16 +34,16 @@ public class FindWorkflowsTest(TestWebApplication testApp) : IClassFixture<TestW
     public void IgnoresDuplicatesButLogsThem()
     {
         using var scope = testApp.Services.CreateScope();
-        var forkLogging = scope.ServiceProvider.GetRequiredService<ForkLogging>();
+        var forkLogging = scope.ServiceProvider.GetRequiredService<ObservableSink>();
         var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
 
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = forkLogging.Into(inMemoryFork);
+        var logEvents = new LogEventBuffer();
+        using var unsubscribe = forkLogging.Subscribe(logEvents);
 
         var results =  findWorkflows.Where("trash/duplicate");
         Assert.Equal(0, results.Count);
 
-        var errors = inMemoryFork.WhereMin(LogLevel.Error).ToList();
+        var errors = logEvents.WhereMin(LogLevel.Error).ToList();
         Assert.Equal(1, errors.Count);
 
         var workflowName = errors[0].ScalarOrDefault<string>("workflow.name");

@@ -33,7 +33,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.ConfigureFromSection<SchedulerOptions>(builder.Configuration);
 builder.Services.AddSingleton<IValidateOptions<SchedulerOptions>, SchedulerOptionsValidation>();
 builder.Services.AddSingleton<IPostConfigureOptions<SchedulerOptions>, SchedulerOptionsPostConfigure>();
-builder.Services.AddSingleton<ForkLogging>();
+builder.Services.AddSingleton<ObservableSink>();
 
 
 builder
@@ -61,7 +61,7 @@ builder
             .Enrich.FromLogContext()
             .Enrich.With<EnrichLogEventWithActivity>()
             .Enrich.With(new EnrichLogEventWithDuration(ts => (int)ts.TotalMilliseconds))
-            .WriteTo.Sink(services.GetRequiredService<ForkLogging>());
+            .WriteTo.Sink(services.GetRequiredService<ObservableSink>());
         // meta: Prevents overwriting Serilog's internal static Log.Logger
         // that otherwise will fuck up tests with multiple parallel hosts.
         // note: This is by far one of the dumbest parameter names with an even dumber docstring.
@@ -135,7 +135,7 @@ app.MapDowntimes();
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    logger.Baseline.Snap<Program>().LogInformation("Aion is starting...");
+    logger.Baseline.LogInformation("Aion is starting...");
     await scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>().Polling<WorkflowPollingJob>();
 }
 

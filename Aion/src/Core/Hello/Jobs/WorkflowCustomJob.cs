@@ -25,7 +25,7 @@ public class WorkflowCustomJob
             ("workflow.name", input.WorkflowName),
         ]);
 
-        about.Zero.LogDebug("Job {job.key} is executing.");
+        about.First.LogDebug("Job {job.key} is executing.");
 
         try
         {

@@ -23,19 +23,19 @@ public class PauseWorkflowPollingWhenDisabled
         }
 
         await context.Scheduler.PauseJob(context.JobDetail.Key, cancellationToken);
-        logger.Snap<PauseWorkflowPollingWhenDisabled>().LogWarning("Workflow polling is disabled. Job {trigger.key} has been paused.", context.JobDetail.Key);
+        logger.LogWarning("Workflow polling is disabled. Job {trigger.key} has been paused.", context.JobDetail.Key);
         return true;
     }
 
     public ValueTask TriggerFired(ITrigger trigger, IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
-        logger.Snap<PauseWorkflowPollingWhenDisabled>().LogDebug("Workflow polling {trigger.key} has fired.", trigger.Key);
+        logger.LogDebug("Workflow polling {trigger.key} has fired.", trigger.Key);
         return ValueTask.CompletedTask;
     }
 
     public ValueTask TriggerMisfired(ITrigger trigger, IScheduler scheduler, CancellationToken cancellationToken = default)
     {
-        logger.Snap<PauseWorkflowPollingWhenDisabled>().LogDebug("Workflow polling {trigger.key} has misfired.", trigger.Key);
+        logger.LogDebug("Workflow polling {trigger.key} has misfired.", trigger.Key);
         return ValueTask.CompletedTask;
     }
 

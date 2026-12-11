@@ -26,7 +26,7 @@ public class WorkflowDefaultJob
             ("workflow.name", input.WorkflowName),
         ]);
 
-        about.Zero.LogDebug(null);
+        about.First.LogDebug(null);
 
         try
         {

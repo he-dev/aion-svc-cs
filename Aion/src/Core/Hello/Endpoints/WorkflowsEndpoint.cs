@@ -34,32 +34,32 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
-        using var unsubscribe = parameters.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow,
             Steps = body.Steps
         });
-        var log = inMemoryFork.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}");
+        var log = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}");
         return Results.Accepted($"/api/workflows", new { log });
     }
 
     private static async Task<IResult> StartIn([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartInBody body)
     {
-        using var unsubscribe = parameters.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow + body.Wait,
             Steps = body.Steps
         });
 
-        return Results.Accepted($"/api/workflows", new { events = inMemoryFork.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}") });
+        return Results.Accepted($"/api/workflows", new { events = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}") });
     }
 
     private static async Task<IResult> StartAt([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartAtBody body)
     {
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = parameters.ForkLogging.Into(inMemoryFork);
+        var logEvents = new LogEventBuffer();
+        using var unsubscribe = parameters.ObservableSink.Subscribe(logEvents);
         await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = body.WhenUtc,
@@ -71,12 +71,12 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> Synchronize([AsParameters] ScheduleRequest parameters)
     {
-        using var unsubscribe = parameters.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
 
         await parameters.ScheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
 
         var results =
-            inMemoryFork
+            logEvents
                 .WhereMin(LogLevel.Information)
                 .GroupBy
                 (
@@ -91,7 +91,7 @@ public static class WorkflowsEndpoint
 
 public struct ScheduleRequest
 {
-    public ForkLogging ForkLogging { get; init; }
+    public ObservableSink ObservableSink { get; init; }
     public ScheduleWorkflow ScheduleWorkflow { get; init; }
 }
 

@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System.Linq;
+using System.Threading.Tasks;
 using Aion.Core.Hello.Jobs;
 using Aion.Core.Story.Workflows;
 using Aion.Data;
@@ -27,16 +28,16 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
-        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.json");
 
-        var logs = inMemoryFork.WhereLogger<ScheduleWorkflow>();
-        var last = logs.Single(ActivityEvent.Last);
+        var logs = logEvents.WhereLogger<ScheduleWorkflow>();
+        var last = logs.WhereProperty(ActivityEvent.Last).Single();
 
         Assert.Equal("default://workflows.hello/hello-npc", last.Scalar<string>("workflow.trigger.key"));
         Assert.Equal("0/5 * * * * ?", last.Scalar<string>("workflow.trigger.cron"));
-        Assert.Equal(ScheduleWorkflow.Toast.ScheduleJobComplete.Value, last.Scalar<string>(ActivityToast.Key));
+        Assert.Equal(ScheduleWorkflow.Branch.WhenScheduleJob.Value, last.Scalar<string>(ActivityBranch.Name));
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
-        using var unsubscribe = scope.ForkLogging.IntoMemory(out var inMemoryFork);
+        using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         await scheduleWorkflow.AsCron<WorkflowDefaultJob>("**/hello-npc.json");
 

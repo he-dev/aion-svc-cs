@@ -17,7 +17,7 @@ public class ValidateWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         using var scope = testApp.Services.CreateScope();
         var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
         var profile = new WorkflowConfigDefault();
-        Assert.True(validateWorkflowProfile.Default(profile));
+        Assert.True(validateWorkflowProfile.ConfigDefault(profile));
     }
 
     [Fact]
@@ -27,24 +27,23 @@ public class ValidateWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
 
         var profile = new WorkflowConfigDefault { Logger = "file-28-days" };
-        Assert.True(validateWorkflowProfile.Default(profile));
+        Assert.True(validateWorkflowProfile.ConfigDefault(profile));
     }
 
     [Fact]
     public void NonExistingLoggerIsNotValid()
     {
         using var scope = testApp.Services.CreateScope();
-        var forkLogging = scope.ServiceProvider.GetRequiredService<ForkLogging>();
         var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
 
-        var inMemoryFork = new InMemoryFork();
-        using var unsubscribe = forkLogging.Into(inMemoryFork);
+        var logEvents = new LogEventBuffer();
+        using var unsubscribe = scope.ObservableSink.Subscribe(logEvents);
 
         // test: This logger does not exist.
         var profile = new WorkflowConfigDefault { Logger = "fake-28-days" };
-        Assert.False(validateWorkflowProfile.Default(profile));
+        Assert.False(validateWorkflowProfile.ConfigDefault(profile));
 
-        var errors = inMemoryFork.WhereMin(LogLevel.Error).ToList();
+        var errors = logEvents.WhereMin(LogLevel.Error).ToList();
         Assert.Equal(1, errors.Count);
 
         var profileIssue = errors[0].ScalarOrDefault<string>("workflow.profile.issue");
