@@ -58,10 +58,9 @@ builder
 
         configuration
             .ReadFrom.Configuration(context.Configuration)
-            .Destructure.ByTransforming<WorkflowPath>(x => x.Name)
             .Enrich.FromLogContext()
             .Enrich.With<EnrichLogEventWithActivity>()
-            .Enrich.With(new EnrichLogEventWithDuration(ts => (int)ts.TotalMilliseconds))
+            //.Enrich.With(new EnrichLogEventWithDuration(ts => (int)ts.TotalMilliseconds))
             .WriteTo.Sink(services.GetRequiredService<ObservableSink>());
         // meta: Prevents overwriting Serilog's internal static Log.Logger
         // that otherwise will fuck up tests with multiple parallel hosts.

@@ -42,7 +42,7 @@ public static class WorkflowsEndpoint
             StartAt = DateTimeOffset.UtcNow,
             Steps = body.Steps
         });
-        var log = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}");
+        var log = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} {Message:j}");
         return Results.Accepted($"/api/workflows", new { log });
     }
 
@@ -55,7 +55,7 @@ public static class WorkflowsEndpoint
             Steps = body.Steps
         });
 
-        return Results.Accepted($"/api/workflows", new { events = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} [{activity.event}] {Message:j}") });
+        return Results.Accepted($"/api/workflows", new { events = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} {Message:j}") });
     }
 
     private static async Task<IResult> StartAt([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartAtBody body)

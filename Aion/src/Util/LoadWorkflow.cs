@@ -46,16 +46,17 @@ public class LoadWorkflow
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
 
+        // todo: WorkflowPath should keep an eye on this itself!
         var extension = Path.GetExtension(workflowPath).ToLowerInvariant();
         if (!Extensions.Contains(extension))
         {
-            logger.With.Last.LogError("Workflow config {@workflow.name} has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
+            logger.With.Last.LogError("Workflow config {workflow.name} has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
             return null;
         }
 
         if (!File.Exists(workflowPath))
         {
-            logger.With.Properties(Branch.WhenDoesNotExist).LogError("Workflow config {workflow.name} does not exist.");
+            logger.With.Properties(Branch.WhenDoesNotExist).LogError("Load workflow config {workflow.name} - nope: does not exist.");
             return null;
         }
 
@@ -68,7 +69,7 @@ public class LoadWorkflow
         // core: There can be only one file.
         if (configs.SingleOrDefault(x => x is not null) is not { } config)
         {
-            logger.With.Properties(Branch.WhenDoesNotLoad).LogError("Workflow config {workflow.name} does not load.");
+            logger.With.Properties(Branch.WhenDoesNotLoad).LogError("Load workflow config {workflow.name} - nope: null or empty.");
             return null;
         }
 
@@ -100,11 +101,11 @@ public class LoadWorkflow
 
         if (!validateWorkflow.Config(config))
         {
-            logger.With.Properties(Branch.WhenInvalid).LogError("Workflow config {workflow.name} fails some validations.");
+            logger.With.Properties(Branch.WhenInvalid).LogError("Load workflow config {workflow.name} - nope: does not pass validation.");
             return null;
         }
 
-        logger.With.Properties(Branch.WhenOkay).LogInformation("Workflow config {workflow.name} passes all validations.");
+        logger.With.Properties(Branch.WhenOkay).LogInformation("Load workflow config {workflow.name} - okay.");
         return config;
     }
 
@@ -126,7 +127,7 @@ public class LoadWorkflow
             switch (configPaths)
             {
                 case { Count: 0 }:
-                    logger.LogDebug("Workflow config default {workflow.config.name} does not exist.");
+                    logger.LogDebug("Load workflow config default {workflow.config.name} - nope: does not exist.");
                     break;
 
                 case { Count: 1 }:
@@ -141,7 +142,7 @@ public class LoadWorkflow
 
                 // note: Too many files.
                 default:
-                    logger.With.Properties(Branch.WhenAmbiguous).LogError("Workflow config default {workflow.config.name} is ambiguous. Only one file extension is supported.");
+                    logger.With.Properties(Branch.WhenAmbiguous).LogError("Load workflow config default {workflow.config.name} - nope: ambiguous. Only one file extension is supported.");
                     break;
             }
 
@@ -161,18 +162,18 @@ public class LoadWorkflow
     {
         if (string.IsNullOrEmpty(name))
         {
-            logger.LogDebug("Workflow-logger is null or empty.");
+            logger.With.Last.LogDebug("Load workflow logger - nope: name is null or empty.");
         }
         else
         {
             var path = Path.Combine(schedulerOptions.Value.Repository.Path, "loggers", name);
             if (Path.Exists(path))
             {
-                logger.LogDebug("Loading workflow-logger {workflow.logger.name}...", name);
+                logger.LogDebug("Load workflow logger {workflow.logger.name} - next.", name);
                 return await FromJsonOrNull<JsonObject>(name);
             }
 
-            logger.LogError("Workflow-logger {workflow.logger.path} does not exist.", path);
+            logger.With.Last.LogError("Load workflow logger {workflow.logger.path} - nope: does not exist.", path);
         }
 
         return null;
@@ -186,7 +187,7 @@ public class LoadWorkflow
                 // core: This extension is supported.
                 break;
             default:
-                logger.LogDebug("Skipping unsupported type: {path}", path);
+                logger.With.Last.LogDebug("Load {path} - nope: unsupported type.", path);
                 return null;
         }
 
@@ -206,7 +207,7 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
+            logger.LogError(e, "Load {path} - nope: crash.", path);
             return null;
         }
     }
@@ -219,7 +220,7 @@ public class LoadWorkflow
                 // core: This extension is supported.
                 break;
             default:
-                logger.LogDebug("Skipping unsupported type: {path}", path);
+                logger.With.Last.LogDebug("Load {path} - nope: unsupported type.", path);
                 return null;
         }
 
@@ -236,7 +237,7 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
+            logger.LogError(e, "Load {path} - nope: crash.", path);
             return null;
         }
     }

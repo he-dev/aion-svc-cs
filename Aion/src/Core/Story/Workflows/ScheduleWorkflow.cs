@@ -42,11 +42,11 @@ public class ScheduleWorkflow
 
             var next = await scheduler.ScheduleJob<TJob>(trigger);
 
-            logger.LogInformation("Workflow polling starts. Next run at '{workflow.polling.next}'.", next);
+            logger.With.Last.LogInformation("Schedule workflow polling - okay: next run at {workflow.polling.next}.", next);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Workflow polling crashes.");
+            logger.With.Last.LogError(ex, "Schedule workflow polling - fail: crash.");
             throw new JobExecutionException(ex);
         }
     }
@@ -120,7 +120,7 @@ public class ScheduleWorkflow
             var next = await scheduler.ScheduleJob<TJob>(cronTrigger, job => job.DisallowConcurrentExecution());
             logger.With.Last.Properties(Branch.WhenScheduleJob).LogInformation
             (
-                "Schedules {workflow.trigger.key} to {workflow.trigger.cron}. Next execution at {workflow.trigger.next}.",
+                "Scheduling {workflow.trigger.key} to {workflow.trigger.cron} - okay. Next execution at {workflow.trigger.next}.",
                 cronTrigger.Key, cronTrigger.CronExpressionString, next
             );
         }
@@ -149,7 +149,7 @@ public class ScheduleWorkflow
             }
             else
             {
-                logger.LogError("Skips workflow '{workflow.name}' because it does not load.", workflowPath.Name);
+                logger.LogError("Skips workflow {workflow.name} because it does not load.", workflowPath.Name);
             }
         }
     }
