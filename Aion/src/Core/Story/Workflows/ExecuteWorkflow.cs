@@ -16,6 +16,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
+using Wiretap.Util;
 
 namespace Aion.Core.Story.Workflows;
 
@@ -47,11 +48,9 @@ public class ExecuteWorkflow
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
-        using var about = logger.Baseline.BeginScopeAboutCaller
-        ([
-            ("workflow.name", workflow.Name),
-        ]);
-        about.First.LogDebug(null);
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name", workflow.Name),]);
+
+        logger.With.First.LogDebug("Executing workflow {workflow.name}.", workflow.Name);
 
         var templateVariables =
             ImmutableList<TemplateVariable>
@@ -85,7 +84,7 @@ public class ExecuteWorkflow
             {
                 if (!workflow.Enabled)
                 {
-                    about.Last.With(Branch.WhenDisabled).LogError("Workflow {workflow.name} is disabled.", workflow.Name);
+                    logger.With.Last.Properties(Branch.WhenDisabled).LogError("Workflow {workflow.name} is disabled.", workflow.Name);
                     return;
                 }
 
@@ -95,10 +94,11 @@ public class ExecuteWorkflow
                     await executeStep.AsProcess(step, templateVariables, cancellationToken);
                 }
 
-                about
+                logger
+                    .With
                     .Last
-                    .With(Branch.WhenDefaultSteps)
-                    .WithDuration(about.Elapsed)
+                    .Properties(Branch.WhenDefaultSteps)
+                    .Duration(scope.Elapsed)
                     .LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
             }
             else
@@ -112,31 +112,34 @@ public class ExecuteWorkflow
                     }
                     else
                     {
-                        about.With(Branch.WhenCustomStepNotFound).LogError("Skipping step {workflow.step.name} because it does not exist.", name);
+                        logger.With.Properties(Branch.WhenCustomStepNotFound).LogError("Skipping step {workflow.step.name} because it does not exist.", name);
                     }
                 }
 
-                about
+                logger
+                    .With
                     .Last
-                    .With(Branch.WhenCustomSteps)
-                    .WithDuration(about.Elapsed)
+                    .Properties(Branch.WhenCustomSteps)
+                    .Duration(scope.Elapsed)
                     .LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
             }
         }
         catch (OperationCanceledException)
         {
-            about
+            logger
+                .With
                 .Last
-                .With(Branch.WhenCancelled)
-                .WithDuration(about.Elapsed)
+                .Properties(Branch.WhenCancelled)
+                .Duration(scope.Elapsed)
                 .LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)
         {
-            about
+            logger
+                .With
                 .Last
-                .With(ActivityBranch.WhenCrash)
-                .WithDuration(about.Elapsed)
+                .Properties(ActivityBranch.WhenCrash)
+                .Duration(scope.Elapsed)
                 .LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms:N0} ms.");
         }
     }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Aion.Core.Hello.Jobs;
 using Aion.Core.Story.Workflows;
@@ -7,9 +8,10 @@ using Aion.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
+using Wiretap.Extensions.Serilog.Util;
 
 namespace Aion.Core.Hello.Endpoints;
 
@@ -71,19 +73,20 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> Synchronize([AsParameters] ScheduleRequest parameters)
     {
-        using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
+        var logEvents = new LogEventBuffer();
+        using var unsubscribe =
+            parameters
+                .ObservableSink
+                .Where(e => e.Level >= LogEventLevel.Information)
+                .Subscribe(logEvents);
 
         await parameters.ScheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
 
-        var results =
-            logEvents
-                .WhereMin(LogLevel.Information)
-                .GroupBy
-                (
-                    e => e.ScalarOrDefault<string>("workflow.name") ?? "(other)",
-                    e => e, (workflow, events) => new { workflow, events = events.Format("[{Level:u3}] {Message:j}").ToList() }
-                )
-                .ToList();
+        var results = logEvents.GroupBy
+        (
+            e => e.ScalarOrDefault<string>("workflow.name") ?? "(other)",
+            e => e, (workflow, events) => new { workflow, events = events.Format("[{Level:u3}] {Message:j}").ToList() }
+        ).ToList();
 
         return Results.Ok(results);
     }

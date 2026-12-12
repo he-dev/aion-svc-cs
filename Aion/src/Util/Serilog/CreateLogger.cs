@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Wiretap.Core;
+using Wiretap.Util;
 
 namespace Aion.Util.Serilog;
 
@@ -28,7 +29,7 @@ public class CreateLogger(ILogger<CreateLogger> logger)
         }
         catch (Exception e)
         {
-            logger.Internal.LogError(e, "JsonObject fails to turn into a logger.");
+            logger.With.Internal.LogError(e, "JsonObject fails to turn into a logger.");
         }
 
         return null;

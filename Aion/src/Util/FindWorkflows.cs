@@ -10,6 +10,8 @@ using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wiretap.Core;
+using Wiretap.Data;
+using Wiretap.Util;
 
 namespace Aion.Util;
 
@@ -21,13 +23,13 @@ public class FindWorkflows
 {
     public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
     {
-        using var about = logger.Baseline.BeginScopeAbout<FindWorkflows>();
-        about.First.LogDebug("Searching for workflows by [{pattern}]", [.. pattern]);
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
+        logger.With.First.LogDebug("Searching for workflows by [{pattern}]", [.. pattern]);
 
         // core: Use the home directory as the base path and not the "home/workflows" so that "workflows" is part of the group name. Otherwise, it would be empty.
         var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 
-        about.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
+        logger.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. pattern]);
@@ -48,11 +50,11 @@ public class FindWorkflows
         {
             foreach (var workflow in ambiguous[true])
             {
-                about.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
+                logger.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
             }
         }
 
-        about.Last.LogInformation("There are {workflow.count} workflows matching {workflow.pattern}.", matches.Count, pattern.Value);
+        logger.With.Last.LogInformation("There are {workflow.count} workflows matching {workflow.pattern}.", matches.Count, pattern.Value);
 
         return [.. ambiguous[false].SelectMany(pathGroup => pathGroup)];
     }

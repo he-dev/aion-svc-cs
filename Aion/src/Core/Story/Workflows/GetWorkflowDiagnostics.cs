@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Aion.Data;
@@ -9,8 +10,10 @@ using Aion.Util;
 using Aion.Util.Quartz;
 using Microsoft.Extensions.Logging;
 using Quartz;
+using Serilog.Events;
 using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Data;
 
 namespace Aion.Core.Story.Workflows;
 
@@ -38,14 +41,14 @@ public class GetWorkflowDiagnostics
 
         foreach (var workflowPath in findWorkflows.Where(workflowPattern))
         {
+            var logEvents = new LogEventBuffer();
+            using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Information).Subscribe(logEvents);
             using var scope = logger.BeginScopeWith(("workflow.name", workflowPath.Name));
-            using var unsubscribe = observableSink.SubscribeBuffer(out var logEvents);
 
             if (await loadWorkflow.Config(workflowPath) is { } workflow)
             {
                 var logs =
                     logEvents
-                        .WhereMin(LogLevel.Information)
                         .Format("{Level:u3} [{activity.event}] {Message:j}")
                         .ToImmutableList();
 
@@ -87,7 +90,7 @@ public class GetWorkflowDiagnostics
             {
                 var logs =
                     logEvents
-                        .WhereMin(LogLevel.Error)
+                        .Where(e => e.Level >= LogEventLevel.Error)
                         .Format("{Level:u3} [{activity.event}] {Message:lj}")
                         .ToImmutableList();
 

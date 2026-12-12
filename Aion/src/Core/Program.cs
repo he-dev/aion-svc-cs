@@ -20,6 +20,7 @@ using Quartz;
 using Serilog;
 using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Util;
 using ExecuteStep = Aion.Core.Story.Workflows.ExecuteStep;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -135,7 +136,7 @@ app.MapDowntimes();
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    logger.Baseline.LogInformation("Aion is starting...");
+    logger.With.Internal.LogInformation("Aion is starting...");
     await scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>().Polling<WorkflowPollingJob>();
 }
 

@@ -11,6 +11,7 @@ using Aion.Util.Scriban;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 using Wiretap.Data;
+using Wiretap.Util;
 
 namespace Aion.Core.Story.Workflows;
 
@@ -29,17 +30,16 @@ public class ExecuteStep
         CancellationToken cancellationToken = default
     )
     {
-        using var about = logger.Baseline.BeginScopeAboutCaller
+        using var scope = logger.BeginScopeAboutCaller
         ([
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
-            ActivityBranch.Unset
         ]);
-        about.First.With(ActivityBranch.Main).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is executing...");
+        logger.With.Internal.LogDebug("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is executing...");
 
         if (!step.Enabled)
         {
-            about.Last.With(Branch.WhenDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is disabled.");
+            logger.With.Last.Properties(Branch.WhenDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is disabled.");
             return;
         }
 
@@ -79,7 +79,7 @@ public class ExecuteStep
                     RedirectStandardError = true,
                 };
 
-                about.With(ActivityBranch.Main).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, arguments);
+                logger.With.Properties(ActivityBranch.Main).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, arguments);
 
                 foreach (var (name, value) in step.Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
                 {
@@ -88,29 +88,29 @@ public class ExecuteStep
 
                 if (await startProcess.Invoke(processInfo, linkedCts.Token))
                 {
-                    about.Last.With(ActivityBranch.Main).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) completes in {activity.duration_ms:N0} ms.");
+                    logger.With.Last.Properties(ActivityBranch.Main).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) completes in {activity.duration_ms:N0} ms.");
                 }
                 else
                 {
-                    about.Last.With(ActivityBranch.Main).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name}) fails after {activity.duration_ms:N0} ms.");
+                    logger.With.Last.Properties(ActivityBranch.Main).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name}) fails after {activity.duration_ms:N0} ms.");
                 }
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                about.Last.With(Branch.WhenTimeout).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) times out after {activity.duration_ms:N0} ms.");
+                logger.With.Last.Properties(Branch.WhenTimeout).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) times out after {activity.duration_ms:N0} ms.");
             }
         }
         catch (OperationCanceledException)
         {
-            about.Last.With(Branch.WhenCancelled).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:N0} ms.");
+            logger.With.Last.Properties(Branch.WhenCancelled).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:N0} ms.");
 
             // core: Let the workflow handle the cancellation.
             throw;
         }
         catch (Exception ex)
         {
-            about.Last.With(ActivityBranch.WhenCrash).LogError(ex, "Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) crashes after {activity.duration_ms:N0} ms with an exception.");
+            logger.With.Last.Properties(ActivityBranch.WhenCrash).LogError(ex, "Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) crashes after {activity.duration_ms:N0} ms with an exception.");
         }
     }
 

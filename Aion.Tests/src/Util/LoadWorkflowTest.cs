@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
-using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
 namespace Aion.Tests.Util;

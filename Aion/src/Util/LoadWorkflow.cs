@@ -15,6 +15,8 @@ using Aion.Util.Dotnet;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wiretap.Core;
+using Wiretap.Data;
+using Wiretap.Util;
 
 namespace Aion.Util;
 
@@ -42,16 +44,18 @@ public class LoadWorkflow
     [SuppressMessage("ReSharper", "NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract")]
     public async Task<WorkflowConfig?> Config(WorkflowPath workflowPath)
     {
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
+
         var extension = Path.GetExtension(workflowPath).ToLowerInvariant();
         if (!Extensions.Contains(extension))
         {
-            logger.Baseline.LogError("Workflow config {@workflow.name} has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
+            logger.With.Last.LogError("Workflow config {@workflow.name} has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
             return null;
         }
 
         if (!File.Exists(workflowPath))
         {
-            logger.Baseline.LogError("Workflow config {workflow.name} does not exist.");
+            logger.With.Properties(Branch.WhenDoesNotExist).LogError("Workflow config {workflow.name} does not exist.");
             return null;
         }
 
@@ -64,7 +68,7 @@ public class LoadWorkflow
         // core: There can be only one file.
         if (configs.SingleOrDefault(x => x is not null) is not { } config)
         {
-            logger.Baseline.LogError("Workflow config {workflow.name} does not load.");
+            logger.With.Properties(Branch.WhenDoesNotLoad).LogError("Workflow config {workflow.name} does not load.");
             return null;
         }
 
@@ -96,22 +100,18 @@ public class LoadWorkflow
 
         if (!validateWorkflow.Config(config))
         {
-            logger.Baseline.LogError("Workflow config {workflow.name} fails some validations.");
+            logger.With.Properties(Branch.WhenInvalid).LogError("Workflow config {workflow.name} fails some validations.");
             return null;
         }
 
-        try
-        {
-            return config;
-        }
-        finally
-        {
-            logger.Baseline.LogInformation("Workflow config {workflow.name} passes all validations.");
-        }
+        logger.With.Properties(Branch.WhenOkay).LogInformation("Workflow config {workflow.name} passes all validations.");
+        return config;
     }
 
     public async Task<WorkflowConfigDefault> ConfigDefault(WorkflowPath workflowPath)
     {
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
+
         var configDefault = WorkflowConfigDefault.Empty;
         var rootDepth = Path.GetFullPath(workflowPath.Root).Depth();
         var directory = Path.GetDirectoryName(workflowPath)!;
@@ -126,7 +126,7 @@ public class LoadWorkflow
             switch (configPaths)
             {
                 case { Count: 0 }:
-                    logger.Baseline.LogDebug("Workflow config default {workflow.config.name} does not exist.");
+                    logger.LogDebug("Workflow config default {workflow.config.name} does not exist.");
                     break;
 
                 case { Count: 1 }:
@@ -141,7 +141,7 @@ public class LoadWorkflow
 
                 // note: Too many files.
                 default:
-                    logger.Baseline.LogError("Workflow config default {workflow.config.name} is ambiguous. Only one file extension is supported.");
+                    logger.With.Properties(Branch.WhenAmbiguous).LogError("Workflow config default {workflow.config.name} is ambiguous. Only one file extension is supported.");
                     break;
             }
 
@@ -161,18 +161,18 @@ public class LoadWorkflow
     {
         if (string.IsNullOrEmpty(name))
         {
-            logger.Baseline.LogDebug("Workflow-logger is null or empty.");
+            logger.LogDebug("Workflow-logger is null or empty.");
         }
         else
         {
             var path = Path.Combine(schedulerOptions.Value.Repository.Path, "loggers", name);
             if (Path.Exists(path))
             {
-                logger.Baseline.LogDebug("Loading workflow-logger {workflow.logger.name}...", name);
+                logger.LogDebug("Loading workflow-logger {workflow.logger.name}...", name);
                 return await FromJsonOrNull<JsonObject>(name);
             }
 
-            logger.Baseline.LogError("Workflow-logger {workflow.logger.path} does not exist.", path);
+            logger.LogError("Workflow-logger {workflow.logger.path} does not exist.", path);
         }
 
         return null;
@@ -186,7 +186,7 @@ public class LoadWorkflow
                 // core: This extension is supported.
                 break;
             default:
-                logger.Internal.LogDebug("Skipping unsupported type: {path}", path);
+                logger.LogDebug("Skipping unsupported type: {path}", path);
                 return null;
         }
 
@@ -206,7 +206,7 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.Baseline.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
+            logger.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
             return null;
         }
     }
@@ -219,7 +219,7 @@ public class LoadWorkflow
                 // core: This extension is supported.
                 break;
             default:
-                logger.Internal.LogDebug("Skipping unsupported type: {path}", path);
+                logger.LogDebug("Skipping unsupported type: {path}", path);
                 return null;
         }
 
@@ -236,8 +236,17 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.Baseline.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
+            logger.LogError(e, "Workflow config {workflow.config.path} fails to load.", path);
             return null;
         }
+    }
+
+    public static class Branch
+    {
+        public static ActivityBranch WhenDoesNotExist { get; } = new(nameof(WhenDoesNotExist));
+        public static ActivityBranch WhenDoesNotLoad { get; } = new(nameof(WhenDoesNotLoad));
+        public static ActivityBranch WhenInvalid { get; } = new(nameof(WhenInvalid));
+        public static ActivityBranch WhenAmbiguous { get; } = new(nameof(WhenInvalid));
+        public static ActivityBranch WhenOkay { get; } = new(nameof(WhenInvalid));
     }
 }

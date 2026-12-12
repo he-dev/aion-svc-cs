@@ -7,6 +7,8 @@ using Aion.Data.JobInputs;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
+using Wiretap.Data;
+using Wiretap.Util;
 
 namespace Aion.Core.Hello.Jobs;
 
@@ -18,28 +20,29 @@ public class WorkflowCustomJob
 {
     public async ValueTask Execute(IJobExecutionContext context, WorkflowCustomInput input, CancellationToken cancellationToken = default)
     {
-        using var about = logger.Internal.BeginScopeAbout<WorkflowCustomJob>
+        using var scope = logger.BeginScopeAboutCaller
         ([
+            ActivityStory.Internal,
             ("job.key", context.JobDetail.Key),
             ("job.type", WorkflowMode.Custom),
             ("workflow.name", input.WorkflowName),
         ]);
 
-        about.First.LogDebug("Job {job.key} is executing.");
+        logger.With.First.LogDebug("Job {job.key} is executing.");
 
         try
         {
             await executeWorkflow.Invoke(input.WorkflowName, input.WorkflowSteps, cancellationToken);
-            about.Last.LogInformation("Job {job.key} completes in {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogInformation("Job {job.key} completes in {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException)
         {
-            about.Last.LogError("Job {job.key} was canceled after {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogError("Job {job.key} was canceled after {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)
         {
             // note: This should never happen.
-            about.Last.LogError(ex, "Job {job.key} crashes after {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogError(ex, "Job {job.key} crashes after {activity.duration_ms:N0} ms.");
             throw new JobExecutionException(ex);
         }
     }

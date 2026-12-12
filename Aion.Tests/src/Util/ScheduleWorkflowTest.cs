@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
 namespace Aion.Tests.Util;

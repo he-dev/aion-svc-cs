@@ -8,6 +8,8 @@ using Aion.Data.JobInputs;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
+using Wiretap.Data;
+using Wiretap.Util;
 
 namespace Aion.Core.Hello.Jobs;
 
@@ -19,31 +21,32 @@ public class WorkflowDefaultJob
 {
     public async ValueTask Execute(IJobExecutionContext context, WorkflowDefaultInput input, CancellationToken cancellationToken = default)
     {
-        using var about = logger.Internal.BeginScopeAbout<WorkflowDefaultJob>
+        using var about = logger.BeginScopeAboutCaller
         ([
+            ActivityStory.Internal,
             ("job.key", context.JobDetail.Key),
             ("job.type", WorkflowMode.Default),
             ("workflow.name", input.WorkflowName),
         ]);
 
-        about.First.LogDebug(null);
+        logger.With.First.LogDebug("Starting job {job.key}.", context.JobDetail.Key);
 
         try
         {
             await executeWorkflow.Invoke(input.WorkflowName, ImmutableList<string>.Empty, cancellationToken);
-            about.Last.LogInformation("Job {job.key} completes in {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogInformation("Job {job.key} completes in {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            about.Last.LogError("Job '{job.key}' was canceled after {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogError("Job '{job.key}' was canceled after {activity.duration_ms:N0} ms.");
         }
         catch (OperationCanceledException)
         {
-            about.Last.LogError("Job '{job.key}' canceled and deleted after {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogError("Job '{job.key}' canceled and deleted after {activity.duration_ms:N0} ms.");
         }
         catch (Exception ex)
         {
-            about.Last.LogError(ex, "Job '{job.key}' fails after {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogError(ex, "Job '{job.key}' fails after {activity.duration_ms:N0} ms.");
             throw new JobExecutionException(ex);
         }
     }
