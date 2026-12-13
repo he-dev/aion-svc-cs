@@ -15,7 +15,6 @@ using Microsoft.Extensions.Options;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
-using Wiretap.Extensions.Serilog.Data;
 using Wiretap.Util;
 
 namespace Aion.Core.Story.Workflows;
@@ -50,7 +49,7 @@ public class ExecuteWorkflow
 
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name", workflow.Name),]);
 
-        logger.With.First.LogDebug("Executing workflow {workflow.name}.", workflow.Name);
+        logger.With.First.LogDebug("Execute workflow {workflow.name} - {activity.toast}.", workflow.Name, ActivityToast.Next);
 
         var templateVariables =
             ImmutableList<TemplateVariable>
@@ -72,7 +71,7 @@ public class ExecuteWorkflow
         scriptObject = templateVariables.ToScriptObject();
 
         var loggerPath = RenderTemplate.String(workflow.Logger, scriptObject);
-        var workflowLoggerConfig = await loadWorkflow.Logger(loggerPath);
+        var workflowLoggerConfig = loggerPath is null ? null : await loadWorkflow.Logger(loggerPath);
         workflowLoggerConfig = workflowLoggerConfig.MapFilePaths(path => RenderTemplate.String(path, scriptObject));
 
         var workflowLogger = createLogger.FromJsonOrDefault(workflowLoggerConfig) ?? global::Serilog.Core.Logger.None;
@@ -84,7 +83,7 @@ public class ExecuteWorkflow
             {
                 if (!workflow.Enabled)
                 {
-                    logger.With.Last.Properties(Branch.WhenDisabled).LogError("Workflow {workflow.name} is disabled.", workflow.Name);
+                    logger.With.Last.Properties(Branch.WhenDisabled).LogError("Execute workflow {workflow.name} - {@activity.toast}: disabled.", workflow.Name, ActivityToast.Veto);
                     return;
                 }
 
@@ -99,7 +98,11 @@ public class ExecuteWorkflow
                     .Last
                     .Properties(Branch.WhenDefaultSteps)
                     .Duration(scope.Elapsed)
-                    .LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
+                    .LogInformation
+                    (
+                        "Execute workflow {workflow.name} - {@activity.toast}: in {activity.duration_ms:N0} ms.",
+                        workflow.Name, ActivityToast.Okay, scope.Elapsed.TotalMilliseconds
+                    );
             }
             else
             {
@@ -112,7 +115,10 @@ public class ExecuteWorkflow
                     }
                     else
                     {
-                        logger.With.Properties(Branch.WhenCustomStepNotFound).LogError("Skipping step {workflow.step.name} because it does not exist.", name);
+                        logger
+                            .With
+                            .Properties(Branch.WhenCustomStepNotFound)
+                            .LogError("Execute step {workflow.step.name} - {@activity.toast}: does not exist.", name, ActivityToast.Veto);
                     }
                 }
 
@@ -121,7 +127,11 @@ public class ExecuteWorkflow
                     .Last
                     .Properties(Branch.WhenCustomSteps)
                     .Duration(scope.Elapsed)
-                    .LogInformation("Workflow {workflow.name} completes in {activity.duration_ms:N0} ms.");
+                    .LogInformation
+                    (
+                        "Execute workflow {workflow.name} - {@activity.toast}: in {activity.duration_ms:N0} ms.",
+                        workflow.Name, ActivityToast.Okay, scope.Elapsed.TotalMilliseconds
+                    );
             }
         }
         catch (OperationCanceledException)
@@ -131,7 +141,11 @@ public class ExecuteWorkflow
                 .Last
                 .Properties(Branch.WhenCancelled)
                 .Duration(scope.Elapsed)
-                .LogError("Workflow {workflow.name} has been canceled after {activity.duration_ms:N0} ms.");
+                .LogInformation
+                (
+                    "Execute workflow {workflow.name} - {@activity.toast}: cancellation after {activity.elapsed_ms:N0} ms.",
+                    workflow.Name, ActivityToast.Veto, scope.Elapsed.TotalMilliseconds
+                );
         }
         catch (Exception ex)
         {
@@ -140,7 +154,11 @@ public class ExecuteWorkflow
                 .Last
                 .Properties(ActivityBranch.WhenCrash)
                 .Duration(scope.Elapsed)
-                .LogError(ex, "Workflow {workflow.name} crashed after {activity.duration_ms:N0} ms.");
+                .LogInformation
+                (
+                    "Execute workflow {workflow.name} - {@activity.toast}: unknown exception after {activity.elapsed_ms:N0} ms.",
+                    workflow.Name, ActivityToast.Fail, scope.Elapsed.TotalMilliseconds
+                );
         }
     }
 

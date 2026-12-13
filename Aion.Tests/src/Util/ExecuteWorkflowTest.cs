@@ -22,13 +22,14 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
-        using var unsubscribeFork = scope.ObservableSink.SubscribeBuffer(out var logEvents);
+        using var unsubscribeFork = scope.ObservableSink.SubscribeBuffer(out var logs);
 
         var workflowPath = findWorkflows.Where("**/variables").Single();
         var workflow = await loadWorkflow.Config(workflowPath);
         await executeWorkflow.Invoke(workflow!, []);
 
-        var toast = logEvents.Single(e => e.ScalarExists("workflow.step.file_name"));
+        var stepLogs = logs.WhereLogger<ExecuteStep>();
+        var toast = stepLogs.Single(e => e.ScalarExists("workflow.step.file_name"));
         var arguments = toast.Sequence<string>("workflow.step.arguments").ToList();
 
         Assert.Equal(8, arguments.Count);

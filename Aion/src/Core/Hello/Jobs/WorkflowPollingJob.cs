@@ -20,16 +20,16 @@ internal class WorkflowPollingJob
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("job.key", context.JobDetail.Key),]);
-        logger.With.First.LogDebug("Starting job {job.key}.", context.JobDetail.Key);
+        logger.With.First.LogDebug("Execute job {job.key} - {@activity.toast:l}", context.JobDetail.Key, ActivityToast.Next);
 
         try
         {
-            await scheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
-            logger.With.Last.LogInformation("Job {job.key} completes in {activity.duration_ms:N0} ms.");
+            await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
+            logger.With.Last.LogInformation("Execute job {job.key} - {@activity.toast:l}: in {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Okay, scope.ElapsedMs);
         }
         catch (Exception ex)
         {
-            logger.With.Last.LogError(ex, "Job {job.key} crashes after {activity.duration_ms:N0} ms.");
+            logger.With.Last.LogError(ex, "Execute job {job.key} - {@activity.toast:l}: crashed after {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Fail, scope.ElapsedMs);
             throw new JobExecutionException(ex);
         }
     }

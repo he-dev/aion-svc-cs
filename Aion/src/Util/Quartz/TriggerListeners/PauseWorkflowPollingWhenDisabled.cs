@@ -5,7 +5,7 @@ using Aion.Data.Scheduler;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
-using Wiretap.Core;
+using Wiretap.Data;
 
 namespace Aion.Util.Quartz.TriggerListeners;
 
@@ -23,21 +23,25 @@ public class PauseWorkflowPollingWhenDisabled
         }
 
         await context.Scheduler.PauseJob(context.JobDetail.Key, cancellationToken);
-        logger.LogWarning("Workflow polling is disabled. Job {trigger.key} has been paused.", context.JobDetail.Key);
+        logger.LogWarning("Trigger workflow polling - {@activity.toast:l}: disabled; job {job.key} has been paused", ActivityToast.Veto, context.JobDetail.Key);
         return true;
     }
 
     public ValueTask TriggerFired(ITrigger trigger, IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
-        logger.LogDebug("Workflow polling {trigger.key} has fired.", trigger.Key);
+        logger.LogDebug("Trigger workflow polling - {@activity.toast:l}", ActivityToast.Okay);
         return ValueTask.CompletedTask;
     }
 
     public ValueTask TriggerMisfired(ITrigger trigger, IScheduler scheduler, CancellationToken cancellationToken = default)
     {
-        logger.LogDebug("Workflow polling {trigger.key} has misfired.", trigger.Key);
+        logger.LogDebug("Trigger workflow polling - {@activity.toast:l}: misfired", ActivityToast.Fail);
         return ValueTask.CompletedTask;
     }
 
-    public static IReadOnlyCollection<IMatcher<TriggerKey>> Matchers { get; } = [NameMatcher<TriggerKey>.NameEquals("workflow-polling")];
+    public static IReadOnlyCollection<IMatcher<TriggerKey>> Matchers { get; } =
+    [
+        GroupMatcher<TriggerKey>.GroupEquals("default://workflows"),
+        NameMatcher<TriggerKey>.NameEquals("polling")
+    ];
 }

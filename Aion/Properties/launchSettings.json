@@ -15,7 +15,7 @@
       "launchBrowser": false,
       "launchUrl": "swagger",
       "applicationUrl": "http://localhost:5049",
-      "commandLineArgs": "--Scheduler:Polling:Disabled=true",
+      "commandLineArgs": "--Scheduler:Polling:Enabled=false",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

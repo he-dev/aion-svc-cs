@@ -10,10 +10,8 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Aion.Data;
 using Aion.Data.Configs;
-using Aion.Data.Scheduler;
 using Aion.Util.Dotnet;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
@@ -23,7 +21,6 @@ namespace Aion.Util;
 public class LoadWorkflow
 (
     ILogger<LoadWorkflow> logger,
-    IOptions<SchedulerOptions> schedulerOptions,
     FindWorkflows findWorkflows,
     ValidateWorkflow validateWorkflow
 )
@@ -56,7 +53,7 @@ public class LoadWorkflow
 
         if (!File.Exists(workflowPath))
         {
-            logger.With.Properties(Branch.WhenDoesNotExist).LogError("Load workflow config {workflow.name} - nope: does not exist.");
+            logger.With.Properties(Branch.WhenDoesNotExist).LogError("Load workflow config {workflow.name} - {@activity.toast:l}: does not exist.", workflowPath.Name, ActivityToast.Veto);
             return null;
         }
 
@@ -69,7 +66,7 @@ public class LoadWorkflow
         // core: There can be only one file.
         if (configs.SingleOrDefault(x => x is not null) is not { } config)
         {
-            logger.With.Properties(Branch.WhenDoesNotLoad).LogError("Load workflow config {workflow.name} - nope: null or empty.");
+            logger.With.Properties(Branch.WhenDoesNotLoad).LogError("Load workflow config {workflow.name} - {@activity.toast:l}: null or empty.", workflowPath.Name, ActivityToast.Veto);
             return null;
         }
 
@@ -101,11 +98,11 @@ public class LoadWorkflow
 
         if (!validateWorkflow.Config(config))
         {
-            logger.With.Properties(Branch.WhenInvalid).LogError("Load workflow config {workflow.name} - nope: does not pass validation.");
+            logger.With.Properties(Branch.WhenInvalid).LogError("Load workflow config {workflow.name} - {@activity.toast:l}: does not pass validation", workflowPath.Name, ActivityToast.Fail);
             return null;
         }
 
-        logger.With.Properties(Branch.WhenOkay).LogInformation("Load workflow config {workflow.name} - okay.");
+        logger.With.Properties(Branch.WhenOkay).LogInformation("Load workflow config {workflow.name} - {@activity.toast:l}", workflowPath.Name, ActivityToast.Okay);
         return config;
     }
 
@@ -157,39 +154,32 @@ public class LoadWorkflow
                 : WorkflowConfigDefault.Empty;
     }
 
-    // todo: uses variables to render the name
-    public async Task<JsonObject?> Logger(string? name)
+    public async Task<JsonObject?> Logger(string path)
     {
-        if (string.IsNullOrEmpty(name))
-        {
-            logger.With.Last.LogDebug("Load workflow logger - nope: name is null or empty.");
-        }
-        else
-        {
-            var path = Path.Combine(schedulerOptions.Value.Repository.Path, "loggers", name);
-            if (Path.Exists(path))
-            {
-                logger.LogDebug("Load workflow logger {workflow.logger.name} - next.", name);
-                return await FromJsonOrNull<JsonObject>(name);
-            }
-
-            logger.With.Last.LogError("Load workflow logger {workflow.logger.path} - nope: does not exist.", path);
-        }
-
-        return null;
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return await FromJsonOrNull<JsonObject>(path);
     }
 
     private async Task<T?> FromJsonOrNull<T>(string path) where T : class
     {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
         switch (Path.GetExtension(path).ToLowerInvariant())
         {
+            // core: This extension is supported.
             case ".json":
-                // core: This extension is supported.
+                if (!Path.Exists(path))
+                {
+                    logger.With.Last.LogError("Load JSON from {path} - veto: does not exist.", path);
+                    return null;
+                }
+
                 break;
             default:
-                logger.With.Last.LogDebug("Load {path} - nope: unsupported type.", path);
+                logger.With.Last.LogDebug("Load JSON from {path} - veto: unsupported extension.", path);
                 return null;
         }
+
 
         try
         {
@@ -207,20 +197,28 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Load {path} - nope: crash.", path);
+            logger.LogError(e, "Load JSON from {path} - yuck: cannot digest it.", path);
             return null;
         }
     }
 
     private async Task<T?> FromYamlOrNull<T>(string path) where T : class
     {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
         switch (Path.GetExtension(path).ToLowerInvariant())
         {
+            // core: This extension is supported.
             case ".yaml" or ".yml":
-                // core: This extension is supported.
+                if (!Path.Exists(path))
+                {
+                    logger.With.Last.LogError("Load YAML from {path} - veto: does not exist.", path);
+                    return null;
+                }
+
                 break;
             default:
-                logger.With.Last.LogDebug("Load {path} - nope: unsupported type.", path);
+                logger.With.Last.LogDebug("Load YAML from {path} - veto: unsupported extension.", path);
                 return null;
         }
 
@@ -237,7 +235,7 @@ public class LoadWorkflow
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Load {path} - nope: crash.", path);
+            logger.LogError(e, "Load YAML {path} - yuck: cannot digest it.", path);
             return null;
         }
     }

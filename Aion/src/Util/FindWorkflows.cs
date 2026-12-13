@@ -24,12 +24,12 @@ public class FindWorkflows
     public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
-        logger.With.First.LogDebug("Searching for workflows by [{pattern}]", [.. pattern]);
+        logger.With.First.LogDebug("Find workflows where {pattern} - {@activity.toast:l}", pattern.Value, ActivityToast.Next);
 
         // core: Use the home directory as the base path and not the "home/workflows" so that "workflows" is part of the group name. Otherwise, it would be empty.
         var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 
-        logger.LogDebug("Searching for workflows in {scheduler.home}.", workflowsDirectory);
+        logger.LogDebug("Find workflows in {scheduler.home}.", workflowsDirectory);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. pattern]);
@@ -54,7 +54,7 @@ public class FindWorkflows
             }
         }
 
-        logger.With.Last.LogInformation("There are {workflow.count} workflows matching {workflow.pattern}.", matches.Count, pattern.Value);
+        logger.With.Last.LogInformation("Find workflows where {workflow.pattern} - {@activity.toast:l}: matches={workflow.count}", pattern.Value, ActivityToast.Okay, matches.Count);
 
         return [.. ambiguous[false].SelectMany(pathGroup => pathGroup)];
     }

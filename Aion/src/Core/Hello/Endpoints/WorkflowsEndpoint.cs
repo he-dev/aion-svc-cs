@@ -37,7 +37,7 @@ public static class WorkflowsEndpoint
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
         using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
-        await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
+        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow,
             Steps = body.Steps
@@ -49,7 +49,7 @@ public static class WorkflowsEndpoint
     private static async Task<IResult> StartIn([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartInBody body)
     {
         using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
-        await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
+        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow + body.Wait,
             Steps = body.Steps
@@ -62,7 +62,7 @@ public static class WorkflowsEndpoint
     {
         var logEvents = new LogEventBuffer();
         using var unsubscribe = parameters.ObservableSink.Subscribe(logEvents);
-        await parameters.ScheduleWorkflow.AsOnce<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
+        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = body.WhenUtc,
             Steps = body.Steps
@@ -80,7 +80,7 @@ public static class WorkflowsEndpoint
                 .Where(e => e.Level >= LogEventLevel.Information)
                 .Subscribe(logEvents);
 
-        await parameters.ScheduleWorkflow.AsCron<WorkflowDefaultJob>(WorkflowPattern.Any);
+        await parameters.ScheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
 
         var results = logEvents.GroupBy
         (

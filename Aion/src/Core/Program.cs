@@ -19,6 +19,7 @@ using Microsoft.Extensions.Options;
 using Quartz;
 using Serilog;
 using Wiretap.Core;
+using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Util;
 using ExecuteStep = Aion.Core.Story.Workflows.ExecuteStep;
@@ -59,6 +60,8 @@ builder
         configuration
             .ReadFrom.Configuration(context.Configuration)
             .Enrich.FromLogContext()
+            .Destructure.ByTransforming<ActivityToast>(toast => toast.Value.ToLowerInvariant())
+            //.Destructure.ByTransforming<TimeSpan>(timeSpan => (int)timeSpan.TotalMilliseconds)
             .Enrich.With<EnrichLogEventWithActivity>()
             //.Enrich.With(new EnrichLogEventWithDuration(ts => (int)ts.TotalMilliseconds))
             .WriteTo.Sink(services.GetRequiredService<ObservableSink>());
@@ -79,7 +82,7 @@ builder.Services.AddSingleton<FindWorkflows>();
 builder.Services.AddSingleton<LoadWorkflow>();
 builder.Services.AddSingleton<ExecuteWorkflow>();
 builder.Services.AddSingleton<ExecuteStep>();
-builder.Services.AddSingleton<StartProcess>();
+builder.Services.AddSingleton<ExecuteProcess>();
 builder.Services.AddSingleton<GetWorkflowDiagnostics>();
 builder.Services.AddSingleton<CreateLogger>();
 
@@ -135,7 +138,7 @@ app.MapDowntimes();
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    logger.With.Internal.LogInformation("Aion is starting...");
+    logger.With.Metadata.LogInformation("Aion v5.0.0");
     await scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>().Polling<WorkflowPollingJob>();
 }
 

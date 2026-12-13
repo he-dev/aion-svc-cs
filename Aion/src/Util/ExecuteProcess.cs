@@ -9,7 +9,7 @@ using Wiretap.Util;
 
 namespace Aion.Util;
 
-public class StartProcess(ILogger<StartProcess> logger)
+public class ExecuteProcess(ILogger<ExecuteProcess> logger)
 {
     private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(3);
 
@@ -26,7 +26,11 @@ public class StartProcess(ILogger<StartProcess> logger)
     public async Task<bool> Invoke(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
-        logger.With.First.LogInformation("Starting process {process.file_name} with arguments {process.arguments}.", startInfo.FileName, startInfo.Arguments);
+        logger.With.First.LogInformation
+        (
+            "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}.",
+            startInfo.FileName, startInfo.Arguments, ActivityToast.Next
+        );
 
         // ReSharper disable once UsingStatementResourceInitialization
         using var process = new Process { StartInfo = startInfo };
@@ -43,7 +47,11 @@ public class StartProcess(ILogger<StartProcess> logger)
         {
             if (process.Start())
             {
-                logger.LogDebug("Process {process.id} started.", process.Id);
+                logger.LogInformation
+                (
+                    "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}: PID={process.id}.",
+                    startInfo.FileName, startInfo.Arguments, ActivityToast.Info, process.Id
+                );
 
                 // core: Background processes are not allowed to expect any input. Not respecting the EOF means for them, they're gonna hit the timeout.
                 process.StandardInput.Close();
@@ -55,14 +63,33 @@ public class StartProcess(ILogger<StartProcess> logger)
                 await process.WaitForExitAsync(cancellationToken);
                 await Task.WhenAll(stdOutCompletion.Task, stdErrCompletion.Task).WaitAsync(cancellationToken);
 
-                logger.With.Last.LogInformation("Process {process.id} exited with code {process.exit_code}.", process.Id, process.ExitCode);
+                if (process.ExitCode == 0)
+                {
+                    logger.With.Last.LogInformation
+                    (
+                        "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}.",
+                        startInfo.FileName, startInfo.Arguments, ActivityToast.Okay
+                    );
+                }
+                else
+                {
+                    logger.With.Last.LogError
+                    (
+                        "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}: ExitCode={process.exit_code}.",
+                        startInfo.FileName, startInfo.Arguments, ActivityToast.Fail, process.ExitCode
+                    );
+                }
 
                 return process.ExitCode == 0;
             }
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Process {process.id:l} has been cancelled.", process.Id);
+            logger.LogWarning
+            (
+                "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}: PID={process.id} cancelled.",
+                startInfo.FileName, startInfo.Arguments, ActivityToast.Veto, process.Id
+            );
 
             try
             {
@@ -78,15 +105,27 @@ public class StartProcess(ILogger<StartProcess> logger)
             }
             catch (OperationCanceledException)
             {
-                logger.With.Last.LogWarning("Process {process.id} could not be be killed within {process.kill_timeout_s} s.", process.Id, KillTimeout.TotalSeconds);
+                logger.With.Last.LogInformation
+                (
+                    "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}: PID={process.id} killed.",
+                    startInfo.FileName, startInfo.Arguments, ActivityToast.Veto, process.Id
+                );
             }
             catch (InvalidOperationException) when (process.HasExited)
             {
-                logger.With.Last.LogInformation("Process {process.id} had already exited.", process.Id);
+                logger.With.Last.LogInformation
+                (
+                    "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}: PID={process.id} has already exited.",
+                    startInfo.FileName, startInfo.Arguments, ActivityToast.Okay, process.Id
+                );
             }
             catch (Exception ex)
             {
-                logger.With.Last.LogError(ex, "Unable to kill process {process.id}.", process.Id);
+                logger.With.Last.LogError
+                (
+                    "Execute process {process.file_name} with arguments {process.arguments} - {@activity.toast}: PID={process.id} unable to kill.",
+                    startInfo.FileName, startInfo.Arguments, ActivityToast.Fail, process.Id
+                );
             }
 
             throw;

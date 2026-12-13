@@ -18,7 +18,7 @@ namespace Aion.Core.Story.Workflows;
 public class ExecuteStep
 (
     ILogger<ExecuteStep> logger,
-    StartProcess startProcess
+    ExecuteProcess executeProcess
 )
 {
     /// <summary>Executes a step as a process.</summary>
@@ -35,11 +35,11 @@ public class ExecuteStep
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
         ]);
-        logger.With.Internal.LogDebug("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is executing...");
+        logger.With.Internal.LogDebug("Execute step {workflow.step.index} - {@activity.toast}.", step.Index, ActivityToast.Next);
 
         if (!step.Enabled)
         {
-            logger.With.Last.Properties(Branch.WhenDisabled).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) is disabled.");
+            logger.With.Last.Properties(Branch.WhenDisabled).LogInformation("Execute step {workflow.step.index} - {@activity.toast}: disabled.", step.Index, ActivityToast.Veto);
             return;
         }
 
@@ -66,10 +66,18 @@ public class ExecuteStep
                         .Add(TemplateVariable.Step("Name", step.Name))
                         .ToScriptObject();
 
+                var fileName = RenderTemplate.String(step.FileName, scriptObject);
                 var arguments = step.Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).ToList();
+
+                logger.LogInformation
+                (
+                    "Execute step {workflow.step.index} - {@activity.toast}: file-name={workflow.step.file_name}; arguments={workflow.step.arguments}.",
+                    step.Index, ActivityToast.Next, fileName, arguments
+                );
+
                 var processInfo = new ProcessStartInfo
                 {
-                    FileName = RenderTemplate.String(step.FileName, scriptObject),
+                    FileName = fileName,
                     Arguments = arguments.Join(" ").Trim(),
                     WorkingDirectory = step.WorkingDirectory,
                     CreateNoWindow = true,
@@ -79,38 +87,56 @@ public class ExecuteStep
                     RedirectStandardError = true,
                 };
 
-                logger.With.Properties(ActivityBranch.Main).LogDebug("Starting {workflow.step.file_name} with {workflow.step.arguments}", processInfo.FileName, arguments);
-
                 foreach (var (name, value) in step.Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
                 {
                     processInfo.Environment[name] = value;
                 }
 
-                if (await startProcess.Invoke(processInfo, linkedCts.Token))
+                if (await executeProcess.Invoke(processInfo, linkedCts.Token))
                 {
-                    logger.With.Last.Properties(ActivityBranch.Main).LogInformation("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) completes in {activity.duration_ms:N0} ms.");
+                    logger.With.Last.Properties(ActivityBranch.Main).LogInformation
+                    (
+                        "Execute step {workflow.step.index} - {@activity.toast}: in {activity.duration_ms:N0} ms.",
+                        step.Index, ActivityToast.Okay, scope.ElapsedMs
+                    );
                 }
                 else
                 {
-                    logger.With.Last.Properties(ActivityBranch.Main).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name}) fails after {activity.duration_ms:N0} ms.");
+                    logger.With.Last.Properties(ActivityBranch.Main).LogError
+                    (
+                        "Execute step {workflow.step.index} - {@activity.toast}: after {activity.duration_ms:N0} ms.",
+                        step.Index, ActivityToast.Fail, scope.ElapsedMs
+                    );
                 }
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                logger.With.Last.Properties(Branch.WhenTimeout).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) times out after {activity.duration_ms:N0} ms.");
+                logger.With.Last.Properties(Branch.WhenTimeout).LogError
+                (
+                    "Execute step {workflow.step.index} - {@activity.toast}: timeout after {activity.duration_ms:N0} ms.",
+                    step.Index, ActivityToast.Veto, scope.ElapsedMs
+                );
             }
         }
         catch (OperationCanceledException)
         {
-            logger.With.Last.Properties(Branch.WhenCancelled).LogError("Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) has been cancelled after {activity.duration_ms:N0} ms.");
+            logger.With.Last.Properties(Branch.WhenCancelled).LogError
+            (
+                "Execute step {workflow.step.index} - {@activity.toast}: cancellation after {activity.duration_ms:N0} ms.",
+                step.Index, ActivityToast.Veto, scope.ElapsedMs
+            );
 
             // core: Let the workflow handle the cancellation.
             throw;
         }
         catch (Exception ex)
         {
-            logger.With.Last.Properties(ActivityBranch.WhenCrash).LogError(ex, "Workflow {workflow.name} step {workflow.step.index} ({workflow.step.name:l}) crashes after {activity.duration_ms:N0} ms with an exception.");
+            logger.With.Last.Properties(ActivityBranch.WhenCrash).LogError
+            (
+                ex, "Execute step {workflow.step.index} - {@activity.toast}: crash after {activity.duration_ms:N0} ms.",
+                step.Index, ActivityToast.Fail, scope.ElapsedMs
+            );
         }
     }
 
