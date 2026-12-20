@@ -13,6 +13,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
+using Wiretap.Util;
 
 namespace Aion.Util;
 
@@ -37,11 +38,11 @@ public class ValidateWorkflow
     {
         var logEvents = new LogEventBuffer();
         using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Error).Subscribe(logEvents);
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name",  workflow.Name)]);
 
         if (string.IsNullOrWhiteSpace(workflow.Cron))
         {
-            logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Cron), "is null or empty");
+            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Cron), "is null or empty");
         }
         else
         {
@@ -51,7 +52,7 @@ public class ValidateWorkflow
             }
             catch (Exception e)
             {
-                logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Cron), e.Message);
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Cron), e.Message);
             }
         }
 
@@ -59,7 +60,7 @@ public class ValidateWorkflow
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is null or empty");
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is null or empty");
             }
         }
 
@@ -68,13 +69,13 @@ public class ValidateWorkflow
             var loggerPath = Path.Join(schedulerOptions.Value.Repository.Path, "loggers", $"{workflow.Logger}.json");
             if (!File.Exists(loggerPath))
             {
-                logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Logger), $"{workflow.Logger} does not exist");
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Logger), $"{workflow.Logger} does not exist");
             }
         }
 
         if (workflow.Steps is null || workflow.Steps.Length == 0)
         {
-            logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps), "is null or empty");
+            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps), "is null or empty");
         }
         else
         {
@@ -82,7 +83,7 @@ public class ValidateWorkflow
             {
                 if (step is null)
                 {
-                    logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index]), "is null");
+                    logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index]), "is null");
                 }
                 else
                 {
@@ -90,6 +91,8 @@ public class ValidateWorkflow
                 }
             }
         }
+
+        logger.Wired.Okay.LogInformation("Workflow {workflow.name} violates {workflow.issue_count} rule(s).", Wired.FromScope, logEvents.Count());
 
         return !logEvents.Any();
     }
@@ -100,19 +103,19 @@ public class ValidateWorkflow
 
         if (step.Name is not null && string.IsNullOrWhiteSpace(step.Name))
         {
-            logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Name), "is empty");
+            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Name), "is empty");
         }
 
         if (string.IsNullOrWhiteSpace(step.FileName))
         {
-            logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].FileName), "is null or empty");
+            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].FileName), "is null or empty");
         }
 
         foreach (var (argument, i) in step.Arguments.Select((x, i) => (x, i)))
         {
             if (string.IsNullOrWhiteSpace(argument))
             {
-                logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Arguments[i]), "is null or empty");
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Arguments[i]), "is null or empty");
             }
         }
 
@@ -120,7 +123,7 @@ public class ValidateWorkflow
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Environment[key]), "is null or empty");
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Environment[key]), "is null or empty");
             }
         }
 
@@ -131,7 +134,7 @@ public class ValidateWorkflow
 
         if (step.Timeout < TimeSpan.Zero && step.Timeout != System.Threading.Timeout.InfiniteTimeSpan)
         {
-            logger.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Timeout), "is less than zero");
+            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Timeout), "is less than zero");
         }
     }
 
@@ -155,7 +158,7 @@ public class ValidateWorkflow
             {
                 if (string.IsNullOrWhiteSpace(value))
                 {
-                    logger.LogError("{workflow.property.name}: {workflow.property.issue}", workflowProperty.Path(x => x.Variables[key]), "is null or empty");
+                    logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", workflowProperty.Path(x => x.Variables[key]), "is null or empty");
                 }
             }
         }
@@ -166,7 +169,7 @@ public class ValidateWorkflow
 
             if (!System.IO.File.Exists(loggersPath))
             {
-                logger.LogError("{workflow.property.name}: {workflow.property.issue}", workflowProperty.Path(x => x.Logger), $"does not exist");
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", workflowProperty.Path(x => x.Logger), "does not exist");
             }
         }
 

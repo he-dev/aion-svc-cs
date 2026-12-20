@@ -1,15 +1,15 @@
 ﻿using System;
-using Aion.Core.Hello.Endpoints;
-using Aion.Core.Hello.Jobs;
-using Aion.Core.Story.Downtimes;
-using Aion.Core.Story.Workflows;
+using Aion.Core.Endpoints;
+using Aion.Core.Jobs;
 using Aion.Data;
 using Aion.Data.Scheduler;
 using Aion.Util;
 using Aion.Util.Dotnet;
+using Aion.Util.Downtimes;
 using Aion.Util.Quartz.TriggerListeners;
 using Aion.Util.Serilog;
 using Aion.Util.Serilog.Enriching;
+using Aion.Util.Workflows;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,10 +19,9 @@ using Microsoft.Extensions.Options;
 using Quartz;
 using Serilog;
 using Wiretap.Core;
-using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Util;
-using ExecuteStep = Aion.Core.Story.Workflows.ExecuteStep;
+using ExecuteStep = Aion.Util.Workflows.ExecuteStep;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,7 +59,6 @@ builder
         configuration
             .ReadFrom.Configuration(context.Configuration)
             .Enrich.FromLogContext()
-            .Destructure.ByTransforming<ActivityToast>(toast => toast.Value.ToLowerInvariant())
             //.Destructure.ByTransforming<TimeSpan>(timeSpan => (int)timeSpan.TotalMilliseconds)
             .Enrich.With<EnrichLogEventWithActivity>()
             //.Enrich.With(new EnrichLogEventWithDuration(ts => (int)ts.TotalMilliseconds))
@@ -138,7 +136,7 @@ app.MapDowntimes();
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    logger.With.Metadata.LogInformation("Aion v5.0.0");
+    logger.Wired.Metadata.LogInformation("Aion v5.0.0");
     await scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>().Polling<WorkflowPollingJob>();
 }
 

@@ -6,7 +6,6 @@ using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Aion.Data;
-using Aion.Util;
 using Aion.Util.Quartz;
 using Microsoft.Extensions.Logging;
 using Quartz;
@@ -15,7 +14,7 @@ using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 
-namespace Aion.Core.Story.Workflows;
+namespace Aion.Util.Workflows;
 
 public class GetWorkflowDiagnostics
 (

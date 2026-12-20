@@ -29,7 +29,7 @@ public class CreateLogger(ILogger<CreateLogger> logger)
         }
         catch (Exception e)
         {
-            logger.With.Internal.LogError(e, "JsonObject fails to turn into a logger.");
+            logger.Wired.Internal.LogError(e, "JsonObject fails to turn into a logger.");
         }
 
         return null;

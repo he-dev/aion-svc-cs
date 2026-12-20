@@ -1,8 +1,8 @@
 ﻿using System.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Hello.Jobs;
-using Aion.Core.Story.Workflows;
+using Aion.Core.Jobs;
 using Aion.Data;
+using Aion.Util.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using Wiretap.Data;
@@ -34,7 +34,7 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         await scheduleWorkflow.Default<WorkflowDefaultJob>("**/hello-npc.json");
 
         var logs = logEvents.WhereLogger<ScheduleWorkflow>();
-        var last = logs.WhereProperty(ActivityEvent.Last).Single();
+        var last = logs.WhereProperty(ActivityStatus.Ended).Single();
 
         Assert.Equal("default://workflows.hello/hello-npc", last.Scalar<string>("workflow.trigger.key"));
         Assert.Equal("0/5 * * * * ?", last.Scalar<string>("workflow.trigger.cron"));

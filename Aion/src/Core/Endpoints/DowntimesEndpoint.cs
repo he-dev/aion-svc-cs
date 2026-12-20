@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Story.Downtimes;
 using Aion.Data;
+using Aion.Util.Downtimes;
 using Aion.Util.Mvc;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Aion.Core.Hello.Endpoints;
+namespace Aion.Core.Endpoints;
 
 public static class DowntimesEndpoint
 {

@@ -25,12 +25,12 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="src\Core\Hello\" />
+      <ProjectReference Include="..\..\wiretap-cs\Wiretap.Extensions.Serilog\Wiretap.Extensions.Serilog.csproj" />
+      <ProjectReference Include="..\..\wiretap-cs\Wiretap\Wiretap.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\wiretap-cs\Wiretap.Extentions.Serilog\Wiretap.Extentions.Serilog.csproj" />
-      <ProjectReference Include="..\..\wiretap-cs\Wiretap\Wiretap.csproj" />
+      <Folder Include="src\Util\Extensions\" />
     </ItemGroup>
 
     <PropertyGroup>

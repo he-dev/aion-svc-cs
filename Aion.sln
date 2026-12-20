@@ -11,7 +11,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aion.Tests", "Aion.Tests\Ai
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wiretap", "..\wiretap-cs\Wiretap\Wiretap.csproj", "{65D5880B-677B-46E6-BCB8-AE3A2F3C6FB6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wiretap.Extentions.Serilog", "..\wiretap-cs\Wiretap.Extentions.Serilog\Wiretap.Extentions.Serilog.csproj", "{A4A28F3C-E704-4593-8AD7-FAFD008F657A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wiretap.Extensions.Serilog", "..\wiretap-cs\Wiretap.Extensions.Serilog\Wiretap.Extensions.Serilog.csproj", "{A4A28F3C-E704-4593-8AD7-FAFD008F657A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

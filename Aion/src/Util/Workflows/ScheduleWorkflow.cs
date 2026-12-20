@@ -5,7 +5,6 @@ using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Data.JobInputs;
 using Aion.Data.Scheduler;
-using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
@@ -13,7 +12,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Story.Workflows;
+namespace Aion.Util.Workflows;
 
 public class ScheduleWorkflow
 (
@@ -42,11 +41,11 @@ public class ScheduleWorkflow
 
             var next = await scheduler.ScheduleJob<TJob>(trigger);
 
-            logger.With.Last.LogInformation("Schedule workflow polling - {@activity.toast:l}: next execution at {workflow.polling.next:g}", ActivityToast.Okay, next);
+            logger.Wired.Okay.LogInformation("Schedule workflow polling - {activity.event:l}: next execution at {workflow.polling.next:g}", Wired.FromScope, next);
         }
         catch (Exception ex)
         {
-            logger.With.Last.LogError(ex, "Schedule workflow polling - {@activity.toast:l}: crashed", ActivityToast.Fail);
+            logger.Wired.Fail.LogError(ex, "Schedule workflow polling - {activity.event:l}: crashed", Wired.FromScope);
             throw new JobExecutionException(ex);
         }
     }
@@ -67,7 +66,7 @@ public class ScheduleWorkflow
             }
             else
             {
-                logger.LogError("Schedule workflow {workflow.name} - {@activity.toast:l}: does not load", workflowPath.Name, ActivityToast.Fail);
+                logger.Wired.Fail.LogError("Schedule workflow {workflow.name} - {activity.event:l}: does not load", workflowPath.Name, Wired.FromScope);
             }
         }
     }
@@ -85,10 +84,10 @@ public class ScheduleWorkflow
                 .WithCronSchedule(workflow.Cron)
                 .Build();
 
-        logger.With.First.LogDebug
+        logger.Wired.Init.LogDebug
         (
-            "Schedule workflow {workflow.name} - {@activity.toast:l}; Trigger: {workflow.trigger.key}; Cron: {workflow.trigger.cron}",
-            workflow.Name, ActivityToast.Info, cronTrigger.Key, cronTrigger.CronExpressionString
+            "Schedule workflow {workflow.name} - {activity.event:l}; Trigger: {workflow.trigger.key}; Cron: {workflow.trigger.cron}",
+            Wired.FromScope, Wired.FromScope, cronTrigger.Key, cronTrigger.CronExpressionString
         );
 
         // core: Compare cron expressions only if the workflow is already scheduled.
@@ -97,28 +96,28 @@ public class ScheduleWorkflow
             // core: Compare both cron expressions.
             if (cronTrigger is { CronExpressionString: { } otherCron } && currentCron.Equals(otherCron, StringComparison.InvariantCultureIgnoreCase))
             {
-                logger.With.Last.Properties(Branch.WhenNoChanges).LogInformation
+                logger.Wired.Veto.Properties(Branch.WhenNoChanges).LogInformation
                 (
-                    "Schedule workflow {workflow.name} - {@activity.toast:l}: has not changed",
-                    workflow.Name, ActivityToast.Veto
+                    "Schedule workflow {workflow.name} - {activity.event:l}: has not changed",
+                    Wired.FromScope, Wired.FromScope
                 );
             }
             else
             {
                 if (await scheduler.RescheduleJob(cronTrigger.Key, cronTrigger) is { } next)
                 {
-                    logger.With.Last.Properties(Branch.WhenRescheduleJob).LogInformation
+                    logger.Wired.Okay.Properties(Branch.WhenRescheduleJob).LogInformation
                     (
-                        "Reschedule workflow {workflow.name} - {@activity.toast:l}; New cron: {workflow.trigger.cron}; Next execution at: {workflow.trigger.next:g}",
-                        workflow.Name, ActivityToast.Okay, cronTrigger.CronExpressionString, next
+                        "Reschedule workflow {workflow.name} - {activity.event:l}; New cron: {workflow.trigger.cron}; Next execution at: {workflow.trigger.next:g}",
+                        Wired.FromScope, Wired.FromScope, cronTrigger.CronExpressionString, next
                     );
                 }
                 else
                 {
-                    logger.With.Last.Properties(Branch.WhenRescheduleJob).LogError
+                    logger.Wired.Fail.Properties(Branch.WhenRescheduleJob).LogError
                     (
-                        "Reschedule workflow {workflow.name} - {@activity.toast:l}: trigger {workflow.trigger.key} does not exist",
-                        workflow.Name, ActivityToast.Fail, cronTrigger.Key
+                        "Reschedule workflow {workflow.name} - {activity.event:l}: trigger {workflow.trigger.key} does not exist",
+                        Wired.FromScope, Wired.FromScope, cronTrigger.Key
                     );
                 }
             }
@@ -126,10 +125,10 @@ public class ScheduleWorkflow
         else
         {
             var next = await scheduler.ScheduleJob<TJob>(cronTrigger, job => job.DisallowConcurrentExecution());
-            logger.With.Last.Properties(Branch.WhenScheduleJob, ("workflow.trigger.key", cronTrigger.Key)).LogInformation
+            logger.Wired.Okay.Properties(Branch.WhenScheduleJob, ("workflow.trigger.key", cronTrigger.Key)).LogInformation
             (
-                "Schedule workflow {workflow.name} - {@activity.toast:l}; Cron: {workflow.trigger.cron}; Next execution: {workflow.trigger.next:g}.",
-                workflow.Name, ActivityToast.Okay, cronTrigger.CronExpressionString, next
+                "Schedule workflow {workflow.name} - {activity.event:l}; Cron: {workflow.trigger.cron}; Next execution: {workflow.trigger.next:g}.",
+                Wired.FromScope, Wired.FromScope, cronTrigger.CronExpressionString, next
             );
         }
     }
@@ -157,7 +156,7 @@ public class ScheduleWorkflow
             }
             else
             {
-                logger.LogError("Schedule workflow {workflow.name} - {@activity.toast:l}: does not load.", workflowPath.Name, ActivityToast.Fail);
+                logger.Wired.Fail.LogError("Schedule workflow {workflow.name} - {activity.event:l}: does not load.", workflowPath.Name, Wired.FromScope);
             }
         }
     }
@@ -171,28 +170,28 @@ public class ScheduleWorkflow
         {
             if (await scheduler.RescheduleJob(trigger.Key, trigger) is { } next)
             {
-                logger.With.Last.Properties(Branch.WhenRescheduleJob).LogInformation
+                logger.Wired.Okay.Properties(Branch.WhenRescheduleJob).LogInformation
                 (
-                    "Reschedule workflow {workflow.name} - {@activity.toast:l}: new cron {workflow.trigger.cron}; Next execution at {workflow.trigger.next:g}",
-                    workflow.Name, ActivityToast.Okay, next
+                    "Reschedule workflow {workflow.name} - {activity.event:l}: next execution at {workflow.trigger.next:g}",
+                    Wired.FromScope, Wired.FromScope, next
                 );
             }
             else
             {
-                logger.With.Last.Properties(Branch.WhenRescheduleJob).LogError
+                logger.Wired.Fail.Properties(Branch.WhenRescheduleJob).LogError
                 (
-                    "Reschedule workflow {workflow.name} - {@activity.toast:l}: trigger {workflow.trigger.key} does not exist",
-                    workflow.Name, ActivityToast.Fail, trigger.Key
+                    "Reschedule workflow {workflow.name} - {activity.event:l}: trigger {workflow.trigger.key} does not exist",
+                    Wired.FromScope, Wired.FromScope, trigger.Key
                 );
             }
         }
         else
         {
             var next = await scheduler.ScheduleJob<TJob>(trigger, job => job.DisallowConcurrentExecution());
-            logger.With.Last.Properties(Branch.WhenScheduleJob, ("workflow.trigger.key", trigger.Key)).LogInformation
+            logger.Wired.Okay.Properties(Branch.WhenScheduleJob, ("workflow.trigger.key", trigger.Key)).LogInformation
             (
-                "Schedule workflow {workflow.name} - {@activity.toast:l}; Next execution at {workflow.trigger.next:g}.",
-                workflow.Name, ActivityToast.Okay, next
+                "Schedule workflow {workflow.name} - {activity.event:l}; Next execution at {workflow.trigger.next:g}.",
+                Wired.FromScope, Wired.FromScope, next
             );
         }
     }
@@ -208,16 +207,16 @@ public class ScheduleWorkflow
             var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
             if (await scheduler.DeleteJob(JobKey.Parse(triggerKey.ToString()), cancellationToken))
             {
-                logger.With.Last.Properties(Branch.WhenDeleteJob).LogInformation("Delete job {job.key} - {@activity.toast:l}.", triggerKey, ActivityToast.Okay);
+                logger.Wired.Okay.Properties(Branch.WhenDeleteJob).LogInformation("Delete job {job.key} - {activity.event:l}.", triggerKey, Wired.FromScope);
             }
             else
             {
-                logger.With.Last.Properties(Branch.WhenTriggerDoesNotExist).LogError("Delete job {job.key} - {@activity.toast:l}: does not exist", triggerKey, ActivityToast.Fail);
+                logger.Wired.Fail.Properties(Branch.WhenTriggerDoesNotExist).LogError("Delete job {job.key} - {activity.event:l}: does not exist", triggerKey, Wired.FromScope);
             }
         }
         catch (Exception e)
         {
-            logger.With.Last.LogError(e, "Delete job {job.key} - {@activity.toast:l}: crashed", triggerKey, ActivityToast.Fail);
+            logger.Wired.Fail.LogError(e, "Delete job {job.key} - {activity.event:l}: crashed", triggerKey, Wired.FromScope);
         }
     }
 

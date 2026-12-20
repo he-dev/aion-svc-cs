@@ -41,19 +41,19 @@ public class LoadWorkflow
     [SuppressMessage("ReSharper", "NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract")]
     public async Task<WorkflowConfig?> Config(WorkflowPath workflowPath)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("workflow.name", workflowPath.Name)]);
 
         // todo: WorkflowPath should keep an eye on this itself!
         var extension = Path.GetExtension(workflowPath).ToLowerInvariant();
         if (!Extensions.Contains(extension))
         {
-            logger.With.Last.LogError("Workflow config {workflow.name} has an invalid extension: {workflow.file.extension}.", workflowPath.Name, extension);
+            logger.Wired.Fail.LogError("Workflow config {workflow.name} has an invalid extension: {workflow.file.extension}.", Wired.FromScope, extension);
             return null;
         }
 
         if (!File.Exists(workflowPath))
         {
-            logger.With.Properties(Branch.WhenDoesNotExist).LogError("Load workflow config {workflow.name} - {@activity.toast:l}: does not exist.", workflowPath.Name, ActivityToast.Veto);
+            logger.Wired.Veto.Properties(Branch.WhenDoesNotExist).LogError("Load workflow config {workflow.name} - {activity.event:l}: does not exist.", Wired.FromScope, Wired.FromScope);
             return null;
         }
 
@@ -66,7 +66,7 @@ public class LoadWorkflow
         // core: There can be only one file.
         if (configs.SingleOrDefault(x => x is not null) is not { } config)
         {
-            logger.With.Properties(Branch.WhenDoesNotLoad).LogError("Load workflow config {workflow.name} - {@activity.toast:l}: null or empty.", workflowPath.Name, ActivityToast.Veto);
+            logger.Wired.Veto.Properties(Branch.WhenDoesNotLoad).LogError("Load workflow config {workflow.name} - {activity.event:l}: null or empty.", Wired.FromScope, Wired.FromScope);
             return null;
         }
 
@@ -98,11 +98,11 @@ public class LoadWorkflow
 
         if (!validateWorkflow.Config(config))
         {
-            logger.With.Properties(Branch.WhenInvalid).LogError("Load workflow config {workflow.name} - {@activity.toast:l}: does not pass validation", workflowPath.Name, ActivityToast.Fail);
+            logger.Wired.Fail.Properties(Branch.WhenInvalid).LogError("Load workflow config {workflow.name} - {activity.event:l}: does not pass validation", Wired.FromScope, Wired.FromScope);
             return null;
         }
 
-        logger.With.Properties(Branch.WhenOkay).LogInformation("Load workflow config {workflow.name} - {@activity.toast:l}", workflowPath.Name, ActivityToast.Okay);
+        logger.Wired.Okay.Properties(Branch.WhenOkay).LogInformation("Load workflow config {workflow.name} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
         return config;
     }
 
@@ -124,7 +124,7 @@ public class LoadWorkflow
             switch (configPaths)
             {
                 case { Count: 0 }:
-                    logger.LogDebug("Load workflow config default {workflow.config.name} - nope: does not exist.");
+                    logger.Wired.Tick.LogDebug("Load workflow config default {workflow.config.name} - nope: does not exist.", WorkflowConfigDefault.FileName);
                     break;
 
                 case { Count: 1 }:
@@ -139,7 +139,7 @@ public class LoadWorkflow
 
                 // note: Too many files.
                 default:
-                    logger.With.Properties(Branch.WhenAmbiguous).LogError("Load workflow config default {workflow.config.name} - nope: ambiguous. Only one file extension is supported.");
+                    logger.Wired.Tick.Properties(Branch.WhenAmbiguous).LogError("Load workflow config default {workflow.config.name} - nope: ambiguous. Only one file extension is supported.", WorkflowConfigDefault.FileName);
                     break;
             }
 
@@ -170,13 +170,13 @@ public class LoadWorkflow
             case ".json":
                 if (!Path.Exists(path))
                 {
-                    logger.With.Last.LogError("Load JSON from {path} - veto: does not exist.", path);
+                    logger.Wired.Tick.LogError("Load JSON from {path} - {activity.event:l}: does not exist.", path, Wired.FromScope);
                     return null;
                 }
 
                 break;
             default:
-                logger.With.Last.LogDebug("Load JSON from {path} - veto: unsupported extension.", path);
+                logger.Wired.Tick.LogDebug("Load JSON from {path} - {activity.event:l}: unsupported extension.", path, Wired.FromScope);
                 return null;
         }
 
@@ -212,13 +212,13 @@ public class LoadWorkflow
             case ".yaml" or ".yml":
                 if (!Path.Exists(path))
                 {
-                    logger.With.Last.LogError("Load YAML from {path} - veto: does not exist.", path);
+                    logger.Wired.Tick.LogError("Load YAML from {path} - {activity.event:l}: does not exist.", path, Wired.FromScope);
                     return null;
                 }
 
                 break;
             default:
-                logger.With.Last.LogDebug("Load YAML from {path} - veto: unsupported extension.", path);
+                logger.Wired.Tick.LogDebug("Load YAML from {path} - {activity.event:l}: unsupported extension.", path, Wired.FromScope);
                 return null;
         }
 

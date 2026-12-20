@@ -1,15 +1,15 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Aion.Core.Story.Workflows;
 using Aion.Data;
+using Aion.Util.Workflows;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Hello.Jobs;
+namespace Aion.Core.Jobs;
 
 internal class WorkflowPollingJob
 (
@@ -20,16 +20,16 @@ internal class WorkflowPollingJob
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("job.key", context.JobDetail.Key),]);
-        logger.With.First.LogDebug("Execute job {job.key} - {@activity.toast:l}", context.JobDetail.Key, ActivityToast.Next);
+        logger.Wired.Init.LogDebug("Execute job {job.key} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
 
         try
         {
             await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
-            logger.With.Last.LogInformation("Execute job {job.key} - {@activity.toast:l}: in {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Okay, scope.ElapsedMs);
+            logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (Exception ex)
         {
-            logger.With.Last.LogError(ex, "Execute job {job.key} - {@activity.toast:l}: crashed after {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Fail, scope.ElapsedMs);
+            logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             throw new JobExecutionException(ex);
         }
     }

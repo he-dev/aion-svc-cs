@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Aion.Data;
 using Aion.Data.Configs;
-using Aion.Util;
 using Aion.Util.Dotnet;
 using Aion.Util.Scriban;
 using Microsoft.Extensions.Logging;
@@ -13,7 +13,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Story.Workflows;
+namespace Aion.Util.Workflows;
 
 public class ExecuteStep
 (
@@ -32,14 +32,15 @@ public class ExecuteStep
     {
         using var scope = logger.BeginScopeAboutCaller
         ([
+            ActivityStory.Internal,
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
         ]);
-        logger.With.Internal.LogDebug("Execute step {workflow.step.index} - {@activity.toast}.", step.Index, ActivityToast.Next);
+        logger.Wired.Init.LogDebug("Execute step {workflow.step.index} - {activity.event:l}.", Wired.FromScope, Wired.FromScope);
 
         if (!step.Enabled)
         {
-            logger.With.Last.Properties(Branch.WhenDisabled).LogInformation("Execute step {workflow.step.index} - {@activity.toast}: disabled.", step.Index, ActivityToast.Veto);
+            logger.Wired.Veto.Properties(Branch.WhenDisabled).LogInformation("Execute step {workflow.step.index} - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope);
             return;
         }
 
@@ -69,10 +70,10 @@ public class ExecuteStep
                 var fileName = RenderTemplate.String(step.FileName, scriptObject);
                 var arguments = step.Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).ToList();
 
-                logger.LogInformation
+                logger.Wired.Tick.LogInformation
                 (
-                    "Execute step {workflow.step.index} - {@activity.toast}: file-name={workflow.step.file_name}; arguments={workflow.step.arguments}.",
-                    step.Index, ActivityToast.Next, fileName, arguments
+                    "Execute step {workflow.step.index} - {activity.event:l}: file-name={workflow.step.file_name}; arguments={workflow.step.arguments}.",
+                    Wired.FromScope, Wired.FromScope, fileName, arguments
                 );
 
                 var processInfo = new ProcessStartInfo
@@ -94,37 +95,37 @@ public class ExecuteStep
 
                 if (await executeProcess.Invoke(processInfo, linkedCts.Token))
                 {
-                    logger.With.Last.Properties(ActivityBranch.Main).LogInformation
+                    logger.Wired.Okay.Properties(ActivityBranch.Main).LogInformation
                     (
-                        "Execute step {workflow.step.index} - {@activity.toast}: in {activity.duration_ms:N0} ms.",
-                        step.Index, ActivityToast.Okay, scope.ElapsedMs
+                        "Execute step {workflow.step.index} - {activity.event:l}: in {activity.duration_ms:N0} ms.",
+                        Wired.FromScope, Wired.FromScope, Wired.FromScope
                     );
                 }
                 else
                 {
-                    logger.With.Last.Properties(ActivityBranch.Main).LogError
+                    logger.Wired.Fail.Properties(ActivityBranch.Main).LogError
                     (
-                        "Execute step {workflow.step.index} - {@activity.toast}: after {activity.duration_ms:N0} ms.",
-                        step.Index, ActivityToast.Fail, scope.ElapsedMs
+                        "Execute step {workflow.step.index} - {activity.event:l}: after {activity.duration_ms:N0} ms.",
+                        Wired.FromScope, Wired.FromScope, Wired.FromScope
                     );
                 }
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                logger.With.Last.Properties(Branch.WhenTimeout).LogError
+                logger.Wired.Halt.Properties(Branch.WhenTimeout).LogError
                 (
-                    "Execute step {workflow.step.index} - {@activity.toast}: timeout after {activity.duration_ms:N0} ms.",
-                    step.Index, ActivityToast.Veto, scope.ElapsedMs
+                    "Execute step {workflow.step.index} - {activity.event:l}: timeout after {activity.duration_ms:N0} ms.",
+                    Wired.FromScope, Wired.FromScope, Wired.FromScope
                 );
             }
         }
         catch (OperationCanceledException)
         {
-            logger.With.Last.Properties(Branch.WhenCancelled).LogError
+            logger.Wired.Halt.Properties(Branch.WhenCancelled).LogError
             (
-                "Execute step {workflow.step.index} - {@activity.toast}: cancellation after {activity.duration_ms:N0} ms.",
-                step.Index, ActivityToast.Veto, scope.ElapsedMs
+                "Execute step {workflow.step.index} - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
 
             // core: Let the workflow handle the cancellation.
@@ -132,10 +133,10 @@ public class ExecuteStep
         }
         catch (Exception ex)
         {
-            logger.With.Last.Properties(ActivityBranch.WhenCrash).LogError
+            logger.Wired.Fail.Properties(ActivityBranch.WhenCrash).LogError
             (
-                ex, "Execute step {workflow.step.index} - {@activity.toast}: crash after {activity.duration_ms:N0} ms.",
-                step.Index, ActivityToast.Fail, scope.ElapsedMs
+                ex, "Execute step {workflow.step.index} - {activity.event:l}: crash after {activity.duration_ms:N0} ms.",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
         }
     }

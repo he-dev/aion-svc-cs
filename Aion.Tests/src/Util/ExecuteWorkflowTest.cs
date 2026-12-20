@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Story.Workflows;
 using Aion.Data.Configs;
 using Aion.Util;
+using Aion.Util.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
@@ -71,16 +71,15 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
             .WhereProperty(ExecuteWorkflow.Branch.WhenDefaultSteps)
             .Single();
 
-        // core: Get all the last toasts of each step execution.
-        var executeStepLasts =
+        var stepBranches =
             logEvents
                 .WhereLogger<ExecuteStep>()
-                .WhereProperty(ActivityEvent.Last)
+                .WhereProperty(ActivityStatus.Ended)
                 .Select(e => e.Scalar<string>(ActivityBranch.Name))
                 .ToList();
 
         // core: Compare the results.
-        Assert.Equal(expected.Select(x => x.Branch.Value), executeStepLasts);
+        Assert.Equal(expected.Select(x => x.Branch.Value), stepBranches);
     }
 
     public static IEnumerable<TheoryDataRow<string[]>> TestData()

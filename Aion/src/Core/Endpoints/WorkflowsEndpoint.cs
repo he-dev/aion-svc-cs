@@ -2,9 +2,9 @@
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Hello.Jobs;
-using Aion.Core.Story.Workflows;
+using Aion.Core.Jobs;
 using Aion.Data;
+using Aion.Util.Workflows;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +13,7 @@ using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 using Wiretap.Extensions.Serilog.Util;
 
-namespace Aion.Core.Hello.Endpoints;
+namespace Aion.Core.Endpoints;
 
 public static class WorkflowsEndpoint
 {

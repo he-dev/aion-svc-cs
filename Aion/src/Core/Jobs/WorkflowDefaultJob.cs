@@ -2,16 +2,16 @@ using System;
 using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
-using Aion.Core.Story.Workflows;
 using Aion.Data;
 using Aion.Data.JobInputs;
+using Aion.Util.Workflows;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Hello.Jobs;
+namespace Aion.Core.Jobs;
 
 public class WorkflowDefaultJob
 (
@@ -29,20 +29,20 @@ public class WorkflowDefaultJob
             ("workflow.name", input.WorkflowName),
         ]);
 
-        logger.With.First.LogDebug("Execute job {job.key} - {@activity.toast:l}", context.JobDetail.Key, ActivityToast.Next);
+        logger.Wired.Init.LogDebug("Execute job {job.key} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
 
         try
         {
             await executeWorkflow.Invoke(input.WorkflowName, ImmutableList<string>.Empty, cancellationToken);
-            logger.With.Last.LogInformation("Execute job {job.key} - {@activity.toast:l}: in {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Okay, scope.ElapsedMs);
+            logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (OperationCanceledException)
         {
-            logger.With.Last.LogError("Execute job {job.key} - {@activity.toast:l}: cancelled after {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Veto, scope.ElapsedMs);
+            logger.Wired.Halt.LogError("Execute job {job.key} - {activity.event:l}: cancelled after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (Exception ex)
         {
-            logger.With.Last.LogError(ex, "Execute job {job.key} - {@activity.toast:l}: crashed after {activity.duration_ms:N0} ms.", context.JobDetail.Key, ActivityToast.Fail, scope.ElapsedMs);
+            logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             throw new JobExecutionException(ex);
         }
     }

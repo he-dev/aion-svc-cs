@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Threading.Tasks;
 using Aion.Data;
-using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 
-namespace Aion.Core.Story.Downtimes;
+namespace Aion.Util.Downtimes;
 
 public class GetDowntimes
 (

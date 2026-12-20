@@ -5,7 +5,9 @@ using Aion.Data.Scheduler;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
+using Wiretap.Core;
 using Wiretap.Data;
+using Wiretap.Util;
 
 namespace Aion.Util.Quartz.TriggerListeners;
 
@@ -23,19 +25,19 @@ public class PauseWorkflowPollingWhenDisabled
         }
 
         await context.Scheduler.PauseJob(context.JobDetail.Key, cancellationToken);
-        logger.LogWarning("Trigger workflow polling - {@activity.toast:l}: disabled; job {job.key} has been paused", ActivityToast.Veto, context.JobDetail.Key);
+        logger.Wired.Veto.LogWarning("Trigger workflow polling - {activity.event:l}: disabled; Job {job.key} has been paused", Wired.FromScope, context.JobDetail.Key);
         return true;
     }
 
     public ValueTask TriggerFired(ITrigger trigger, IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
-        logger.LogDebug("Trigger workflow polling - {@activity.toast:l}", ActivityToast.Okay);
+        logger.Wired.Okay.LogDebug("Trigger workflow polling - {activity.event:l}", Wired.FromScope);
         return ValueTask.CompletedTask;
     }
 
     public ValueTask TriggerMisfired(ITrigger trigger, IScheduler scheduler, CancellationToken cancellationToken = default)
     {
-        logger.LogDebug("Trigger workflow polling - {@activity.toast:l}: misfired", ActivityToast.Fail);
+        logger.Wired.Fail.LogDebug("Trigger workflow polling - {activity.event:l}: misfired", Wired.FromScope);
         return ValueTask.CompletedTask;
     }
 
