@@ -16,7 +16,7 @@ using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Util;
 
-namespace Aion.Util.Workflows;
+namespace Aion.Core;
 
 public class ExecuteWorkflow
 (
@@ -130,7 +130,7 @@ public class ExecuteWorkflow
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.Properties(ActivityBranch.WhenCrash).LogInformation
+            logger.Wired.Fail.Properties(Branch.WhenCrash).LogInformation
             (
                 ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -140,6 +140,7 @@ public class ExecuteWorkflow
 
     public static class Branch
     {
+        public static ActivityBranch WhenCrash { get; } = new(nameof(WhenCrash));
         public static ActivityBranch WhenDisabled { get; } = new(nameof(WhenDisabled));
         public static ActivityBranch WhenCancelled { get; } = new(nameof(WhenCancelled));
         public static ActivityBranch WhenDefaultSteps { get; } = new(nameof(WhenDefaultSteps));

@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Aion.Core;
 using Aion.Data.Configs;
 using Aion.Util;
-using Aion.Util.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
@@ -118,7 +118,7 @@ public static class StepConfigTest
 
 public record ExpectedStepResult
 {
-    public ActivityBranch Branch { get; init; } = ActivityBranch.Main;
+    public ActivityBranch Branch { get; init; } = ActivityBranch.Default;
 
     public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
@@ -127,9 +127,9 @@ public record ExpectedStepResult
         return options.Split(',').Aggregate(new ExpectedStepResult(), (current, option) => option.Trim() switch
         {
             "skip" => current with { Branch = ExecuteStep.Branch.WhenDisabled },
-            "okay" => current with { Branch = ActivityBranch.Main },
-            "fail" => current with { Branch = ActivityBranch.Main },
-            "long" => current with { Branch = ActivityBranch.Main, Duration = TimeSpan.FromSeconds(3) },
+            "okay" => current with { Branch = ActivityBranch.Default },
+            "fail" => current with { Branch = ActivityBranch.Default },
+            "long" => current with { Branch = ActivityBranch.Default, Duration = TimeSpan.FromSeconds(3) },
             "time" => current with { Branch = ExecuteStep.Branch.WhenTimeout, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
             _ => current
         });

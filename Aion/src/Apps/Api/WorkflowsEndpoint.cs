@@ -2,21 +2,22 @@
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
-using Aion.Core.Jobs;
+using Aion.Apps.Daemon;
+using Aion.Core;
 using Aion.Data;
-using Aion.Util.Workflows;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
-using Wiretap.Extensions.Serilog.Data;
 using Wiretap.Extensions.Serilog.Util;
 
-namespace Aion.Core.Endpoints;
+namespace Aion.Apps.Api;
 
 public static class WorkflowsEndpoint
 {
+    private const string MessageTemplate = "{Level:u3} {Message}";
+
     public static void MapWorkflows(this WebApplication app)
     {
         //var workflows = app.MapGroup("api/profiles/{profileName}").AddEndpointFilter<EnsureProfileExists>();
@@ -36,13 +37,13 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
-        using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
+        using var unsubscribe = parameters.ObservableSink.Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow,
             Steps = body.Steps
         });
-        var log = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} {Message:j}");
+        var log = logEvents.Select(e => e.Format(MessageTemplate));
         return Results.Accepted($"/api/workflows", new { log });
     }
 
@@ -55,37 +56,36 @@ public static class WorkflowsEndpoint
             Steps = body.Steps
         });
 
-        return Results.Accepted($"/api/workflows", new { events = logEvents.WhereLogger<ScheduleWorkflow>().Format("{Level:u3} {Message:j}") });
+        return Results.Accepted($"/api/workflows", new { events = logEvents.WhereLogger<ScheduleWorkflow>().Format(MessageTemplate) });
     }
 
     private static async Task<IResult> StartAt([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartAtBody body)
     {
-        var logEvents = new LogEventBuffer();
-        using var unsubscribe = parameters.ObservableSink.Subscribe(logEvents);
+        using var unsubscribe = parameters.ObservableSink.Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = body.WhenUtc,
             Steps = body.Steps
         });
 
-        return Results.Accepted("/api/workflows", new { });
+        var log = logEvents.Select(e => e.Format(MessageTemplate));
+        return Results.Accepted($"/api/workflows", new { log });
     }
 
     private static async Task<IResult> Synchronize([AsParameters] ScheduleRequest parameters)
     {
-        var logEvents = new LogEventBuffer();
         using var unsubscribe =
             parameters
                 .ObservableSink
                 .Where(e => e.Level >= LogEventLevel.Information)
-                .Subscribe(logEvents);
+                .SubscribeBuffer(out var logEvents);
 
         await parameters.ScheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
 
         var results = logEvents.GroupBy
         (
             e => e.ScalarOrDefault<string>("workflow.name") ?? "(other)",
-            e => e, (workflow, events) => new { workflow, events = events.Format("[{Level:u3}] {Message:j}").ToList() }
+            e => e, (workflow, events) => new { workflow, events = events.Select(e => e.Format(MessageTemplate)).ToList() }
         ).ToList();
 
         return Results.Ok(results);

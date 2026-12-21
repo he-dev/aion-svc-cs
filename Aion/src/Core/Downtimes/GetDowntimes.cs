@@ -6,7 +6,7 @@ using Aion.Data;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 
-namespace Aion.Util.Downtimes;
+namespace Aion.Core.Downtimes;
 
 public class GetDowntimes
 (

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using Aion.Data.Configs;
 using Aion.Data.Scheduler;
+using Aion.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
@@ -15,7 +16,7 @@ using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 using Wiretap.Util;
 
-namespace Aion.Util;
+namespace Aion.Core;
 
 public class ValidateWorkflow
 (

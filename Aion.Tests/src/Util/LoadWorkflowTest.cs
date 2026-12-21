@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using System.Threading.Tasks;
+using Aion.Core;
 using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
 using Wiretap.Extensions.Serilog.Util;

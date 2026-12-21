@@ -14,7 +14,7 @@ using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 
-namespace Aion.Util.Workflows;
+namespace Aion.Core;
 
 public class GetWorkflowDiagnostics
 (

@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Builder;
 
-namespace Aion.Core.Endpoints;
+namespace Aion.Apps.Api;
 
 public static class SchedulesEndpoint
 {

@@ -2,16 +2,16 @@ using System;
 using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
+using Aion.Core;
 using Aion.Data;
 using Aion.Data.JobInputs;
-using Aion.Util.Workflows;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Jobs;
+namespace Aion.Apps.Daemon;
 
 public class WorkflowDefaultJob
 (

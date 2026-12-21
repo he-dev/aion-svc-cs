@@ -9,7 +9,7 @@ using Wiretap.Util;
 
 namespace Aion.Util;
 
-public class ExecuteProcess(ILogger<ExecuteProcess> logger)
+public class StartProcess(ILogger<StartProcess> logger)
 {
     private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(3);
 
@@ -23,7 +23,7 @@ public class ExecuteProcess(ILogger<ExecuteProcess> logger)
     /// <param name="startInfo">Which process to start with what arguments.</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public async Task<bool> Invoke(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
+    public async Task<bool> WaitForExit(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
         using var scope = logger.BeginScopeAboutCaller([
             ActivityStory.Internal,

@@ -12,7 +12,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Util.Workflows;
+namespace Aion.Core;
 
 public class ScheduleWorkflow
 (

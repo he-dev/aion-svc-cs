@@ -30,7 +30,14 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="src\Util\Extensions\" />
+      <Folder Include="src\Apps\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Update="src\http-client.env.json">
+        <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+        <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+      </Content>
     </ItemGroup>
 
     <PropertyGroup>

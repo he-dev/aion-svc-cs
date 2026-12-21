@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Aion.Core;
 using Aion.Data;
 using Aion.Data.JobInputs;
 using Microsoft.Extensions.Logging;

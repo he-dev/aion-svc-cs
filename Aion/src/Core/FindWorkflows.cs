@@ -13,7 +13,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Util;
+namespace Aion.Core;
 
 public class FindWorkflows
 (
@@ -23,13 +23,10 @@ public class FindWorkflows
 {
     public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.pattern", pattern.Value)]);
-        logger.Wired.Init.LogDebug("Find workflows where {workflow.pattern} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
-
-        // core: Use the home directory as the base path and not the "home/workflows" so that "workflows" is part of the group name. Otherwise, it would be empty.
         var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 
-        logger.LogDebug("Find workflows in {scheduler.home}.", workflowsDirectory);
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.pattern", pattern.Value)]);
+        logger.Wired.Init.LogDebug("Find workflows where {workflow.pattern} - {activity.event:l}: in {scheduler.home}", Wired.FromScope, Wired.FromScope, workflowsDirectory);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. pattern]);
@@ -50,11 +47,11 @@ public class FindWorkflows
         {
             foreach (var workflow in ambiguous[true])
             {
-                logger.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
+                logger.Wired.Tick.LogError("Workflow {workflow.name} is ambiguous {workflow.count} times.", workflow.Key, workflow.Count());
             }
         }
 
-        logger.Wired.Okay.LogInformation("Find workflows where {workflow.pattern} - {activity.event:l}: matches={workflow.count}", Wired.FromScope, Wired.FromScope, matches.Count);
+        logger.Wired.Okay.LogInformation("Find workflows where {workflow.pattern} - {activity.event:l}: unique={workflow.count}", Wired.FromScope, Wired.FromScope, ambiguous[false].Count());
 
         return [.. ambiguous[false].SelectMany(pathGroup => pathGroup)];
     }

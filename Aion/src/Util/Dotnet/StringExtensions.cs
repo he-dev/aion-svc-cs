@@ -16,16 +16,19 @@ public static class StringExtensions
 
     public static string Join(this IEnumerable<string> values, string separator) => string.Join(separator, values);
 
-    public static string ToSlash(this string value)
+    extension(string value)
     {
-        ArgumentException.ThrowIfNullOrEmpty(value);
+        public string ToSlash()
+        {
+            ArgumentException.ThrowIfNullOrEmpty(value);
 
-        return value.Replace('\\', '/');
-    }
+            return value.Replace('\\', '/');
+        }
 
-    public static int Depth(this string path)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        return path.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Length;
+        public int Depth()
+        {
+            ArgumentException.ThrowIfNullOrEmpty(value);
+            return value.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Length;
+        }
     }
 }

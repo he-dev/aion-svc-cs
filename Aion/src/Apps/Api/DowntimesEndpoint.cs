@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Aion.Core.Downtimes;
 using Aion.Data;
-using Aion.Util.Downtimes;
 using Aion.Util.Mvc;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Aion.Core.Endpoints;
+namespace Aion.Apps.Api;
 
 public static class DowntimesEndpoint
 {
@@ -42,12 +42,12 @@ public static class DowntimesEndpoint
         });
     }
 
-    private static async Task<IResult> Start(StartDowntime startDowntime, [FromBody] DowntimeStartBody body)
+    private static async Task<IResult> Start(SetDowntime setDowntime, [FromBody] DowntimeStartBody body)
     {
         try
         {
             var downtime = WorkflowDowntime.At(body.Pattern, body.StartsOnUtc, body.EndsOnUtc);
-            var results = await startDowntime.Now(WorkflowPattern.Parse(body.Pattern), downtime);
+            var results = await setDowntime.Now(WorkflowPattern.Parse(body.Pattern), downtime);
 
             return Results.Accepted($"/api/downtimes", new
             {

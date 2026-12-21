@@ -1,15 +1,15 @@
 ﻿using System;
-using Aion.Core.Endpoints;
-using Aion.Core.Jobs;
+using Aion.Apps.Api;
+using Aion.Apps.Daemon;
+using Aion.Core;
+using Aion.Core.Downtimes;
 using Aion.Data;
 using Aion.Data.Scheduler;
 using Aion.Util;
 using Aion.Util.Dotnet;
-using Aion.Util.Downtimes;
 using Aion.Util.Quartz.TriggerListeners;
 using Aion.Util.Serilog;
 using Aion.Util.Serilog.Enriching;
-using Aion.Util.Workflows;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +21,7 @@ using Serilog;
 using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Util;
-using ExecuteStep = Aion.Util.Workflows.ExecuteStep;
+using ExecuteStep = Aion.Core.ExecuteStep;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -77,15 +77,16 @@ builder.Services.AddScoped<WorkflowPollingJob>();
 builder.Services.AddSingleton<ValidateWorkflow>();
 builder.Services.AddSingleton<ScheduleWorkflow>();
 builder.Services.AddSingleton<FindWorkflows>();
+builder.Services.AddSingleton<LoadFile>();
 builder.Services.AddSingleton<LoadWorkflow>();
 builder.Services.AddSingleton<ExecuteWorkflow>();
 builder.Services.AddSingleton<ExecuteStep>();
-builder.Services.AddSingleton<ExecuteProcess>();
+builder.Services.AddSingleton<StartProcess>();
 builder.Services.AddSingleton<GetWorkflowDiagnostics>();
 builder.Services.AddSingleton<CreateLogger>();
 
 builder.Services.AddSingleton<GetDowntimes>();
-builder.Services.AddSingleton<StartDowntime>();
+builder.Services.AddSingleton<SetDowntime>();
 builder.Services.AddSingleton<EndDowntime>();
 
 builder.Services.AddQuartz(configure =>

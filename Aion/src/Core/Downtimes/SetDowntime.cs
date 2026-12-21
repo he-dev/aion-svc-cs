@@ -6,11 +6,11 @@ using Aion.Data;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 
-namespace Aion.Util.Downtimes;
+namespace Aion.Core.Downtimes;
 
-public class StartDowntime
+public class SetDowntime
 (
-    ILogger<StartDowntime> logger,
+    ILogger<SetDowntime> logger,
     FindWorkflows findWorkflows
 )
 {
