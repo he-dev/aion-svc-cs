@@ -14,7 +14,7 @@ public class GetDowntimes
     FindWorkflows findWorkflows
 )
 {
-    public async Task<ImmutableList<WorkflowDowntime>> Where(WorkflowPattern workflowPattern)
+    public async Task<ImmutableList<WorkflowDowntime>> Where(Data.WorkflowPattern workflowPattern)
     {
         using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern));
 

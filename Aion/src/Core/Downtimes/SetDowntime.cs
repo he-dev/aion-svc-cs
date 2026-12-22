@@ -14,7 +14,7 @@ public class SetDowntime
     FindWorkflows findWorkflows
 )
 {
-    public async Task<IImmutableList<StartDowntimeResult>> Now(WorkflowPattern workflowPattern, WorkflowDowntime downtime)
+    public async Task<IImmutableList<StartDowntimeResult>> Now(Data.WorkflowPattern workflowPattern, WorkflowDowntime downtime)
     {
         using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern));
         try

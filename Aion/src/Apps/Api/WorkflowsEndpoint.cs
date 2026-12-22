@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Util;
+using WorkflowPattern = Aion.Data.WorkflowPattern;
 
 namespace Aion.Apps.Api;
 

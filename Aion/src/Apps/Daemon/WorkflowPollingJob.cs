@@ -8,6 +8,7 @@ using Quartz;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
+using WorkflowPattern = Aion.Data.WorkflowPattern;
 
 namespace Aion.Apps.Daemon;
 

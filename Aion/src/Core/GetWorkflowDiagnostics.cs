@@ -27,7 +27,7 @@ public class GetWorkflowDiagnostics
 {
     public async IAsyncEnumerable<WorkflowDiagnostics> Where
     (
-        WorkflowPattern workflowPattern,
+        Data.WorkflowPattern workflowPattern,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {

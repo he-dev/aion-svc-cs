@@ -56,7 +56,7 @@ public class ScheduleWorkflow
     /// <remarks>Logs <c>activity.branch</c>.</remarks>
     /// <param name="workflowPattern"></param>
     /// <typeparam name="TJob"></typeparam>
-    public async Task Default<TJob>(WorkflowPattern workflowPattern) where TJob : IJob<WorkflowDefaultInput>
+    public async Task Default<TJob>(Data.WorkflowPattern workflowPattern) where TJob : IJob<WorkflowDefaultInput>
     {
         foreach (var workflowPath in findWorkflows.Where(workflowPattern))
         {
@@ -133,7 +133,7 @@ public class ScheduleWorkflow
         }
     }
 
-    public async Task Custom<TJob>(WorkflowPattern workflowPattern, WorkflowOverride workflowOverride) where TJob : IJob<WorkflowCustomInput>
+    public async Task Custom<TJob>(Data.WorkflowPattern workflowPattern, WorkflowOverride workflowOverride) where TJob : IJob<WorkflowCustomInput>
     {
         foreach (var workflowPath in findWorkflows.Where(workflowPattern))
         {

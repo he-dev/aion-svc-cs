@@ -21,7 +21,7 @@ public class FindWorkflows
     IOptions<SchedulerOptions> schedulerOptions
 )
 {
-    public IImmutableList<WorkflowPath> Where(WorkflowPattern pattern)
+    public IImmutableList<WorkflowPath> Where(Data.WorkflowPattern pattern)
     {
         var workflowsDirectory = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
 

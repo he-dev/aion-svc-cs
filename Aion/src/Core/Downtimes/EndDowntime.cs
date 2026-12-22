@@ -14,7 +14,7 @@ public class EndDowntime
     FindWorkflows findWorkflows
 )
 {
-    public async Task<IImmutableList<WorkflowDowntime>> Now(WorkflowPattern workflowPattern)
+    public async Task<IImmutableList<WorkflowDowntime>> Now(Data.WorkflowPattern workflowPattern)
     {
         using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern));
 
