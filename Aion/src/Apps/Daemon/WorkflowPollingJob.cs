@@ -2,7 +2,6 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Core;
-using Aion.Data;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;

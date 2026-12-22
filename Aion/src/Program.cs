@@ -3,7 +3,6 @@ using Aion.Apps.Api;
 using Aion.Apps.Daemon;
 using Aion.Core;
 using Aion.Core.Downtimes;
-using Aion.Data;
 using Aion.Data.Scheduler;
 using Aion.Util;
 using Aion.Util.Dotnet;
@@ -74,7 +73,7 @@ builder
 builder.Services.AddScoped<WorkflowDefaultJob>();
 builder.Services.AddScoped<WorkflowPollingJob>();
 
-builder.Services.AddSingleton<ValidateWorkflow>();
+builder.Services.AddSingleton<InspectWorkflow>();
 builder.Services.AddSingleton<ScheduleWorkflow>();
 builder.Services.AddSingleton<SearchRepository>();
 builder.Services.AddSingleton<LoadFile>();

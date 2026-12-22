@@ -32,7 +32,7 @@ public class WorkflowCustomJob
 
         try
         {
-            await executeWorkflow.Invoke(input.WorkflowName, input.WorkflowSteps, cancellationToken);
+            await executeWorkflow.WhenExists(input.WorkflowName, input.WorkflowSteps, cancellationToken);
             logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (OperationCanceledException)
@@ -41,7 +41,6 @@ public class WorkflowCustomJob
         }
         catch (Exception ex)
         {
-            // note: This should never happen.
             logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             throw new JobExecutionException(ex);
         }

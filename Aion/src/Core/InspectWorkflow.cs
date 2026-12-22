@@ -18,9 +18,9 @@ using Wiretap.Util;
 
 namespace Aion.Core;
 
-public class ValidateWorkflow
+public class InspectWorkflow
 (
-    ILogger<ValidateWorkflow> logger,
+    ILogger<InspectWorkflow> logger,
     ObservableSink observableSink,
     IOptions<SchedulerOptions> schedulerOptions
 )
@@ -35,7 +35,7 @@ public class ValidateWorkflow
     /// </remarks>
     /// <param name="workflow">The workflow configuration to validate.</param>
     /// <returns><see langword="true"/> if validation logs no errors.</returns>
-    public bool Config(WorkflowConfig workflow)
+    public int Statically(WorkflowConfig workflow)
     {
         var logEvents = new LogEventBuffer();
         using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Error).Subscribe(logEvents);
@@ -88,17 +88,17 @@ public class ValidateWorkflow
                 }
                 else
                 {
-                    StepConfig(step, index);
+                    Statically(step, index);
                 }
             }
         }
 
-        logger.Wired.Okay.LogInformation("Workflow {workflow.name} violates {workflow.issue_count} rule(s).", Wired.FromScope, logEvents.Count());
+        logger.Wired.Okay.LogInformation("Workflow {workflow.name} violates {workflow.issue_count} rule(s).", Wired.FromScope, logEvents.Count);
 
-        return !logEvents.Any();
+        return logEvents.Count;
     }
 
-    private void StepConfig(StepConfig step, int index)
+    private void Statically(StepConfig step, int index)
     {
         using var about = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
 
@@ -145,7 +145,7 @@ public class ValidateWorkflow
     /// </remarks>
     /// <param name="workflow">The workflow configuration to validate.</param>
     /// <returns><see langword="true"/> if validation logs no errors.</returns>
-    public bool ConfigDefault(WorkflowConfigDefault workflow)
+    public int Statically(WorkflowConfigDefault workflow)
     {
         var logEvents = new LogEventBuffer();
         using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Error).Subscribe(logEvents);
@@ -164,16 +164,8 @@ public class ValidateWorkflow
             }
         }
 
-        if (workflow.Logger is not null)
-        {
-            var loggersPath = System.IO.Path.Join(schedulerOptions.Value.Repository.Path, "loggers", $"{workflow.Logger}.json");
+        // core: Workflow.Logger being a string-template, is statically not inspectable.
 
-            if (!System.IO.File.Exists(loggersPath))
-            {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", workflowProperty.Path(x => x.Logger), "does not exist");
-            }
-        }
-
-        return !logEvents.Any();
+        return logEvents.Count;
     }
 }

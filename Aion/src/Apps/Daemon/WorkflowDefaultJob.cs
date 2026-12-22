@@ -16,7 +16,8 @@ namespace Aion.Apps.Daemon;
 public class WorkflowDefaultJob
 (
     ILogger<WorkflowDefaultJob> logger,
-    ExecuteWorkflow executeWorkflow
+    ExecuteWorkflow executeWorkflow,
+    ScheduleWorkflow scheduleWorkflow
 ) : IJob<WorkflowDefaultInput>
 {
     public async ValueTask Execute(IJobExecutionContext context, WorkflowDefaultInput input, CancellationToken cancellationToken = default)
@@ -33,8 +34,14 @@ public class WorkflowDefaultJob
 
         try
         {
-            await executeWorkflow.Invoke(input.WorkflowName, ImmutableList<string>.Empty, cancellationToken);
-            logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            if (await executeWorkflow.WhenExists(input.WorkflowName, ImmutableList<string>.Empty, cancellationToken))
+            {
+                logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            }
+            else
+            {
+                await scheduleWorkflow.Deletion(WorkflowMode.Default, input.WorkflowName, cancellationToken);
+            }
         }
         catch (OperationCanceledException)
         {

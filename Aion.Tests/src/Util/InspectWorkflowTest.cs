@@ -10,39 +10,39 @@ using Xunit;
 
 namespace Aion.Tests.Util;
 
-public class ValidateWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
+public class InspectWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {
     [Fact]
     public void EmptyDefaultIsValid()
     {
         using var scope = testApp.Services.CreateScope();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
+        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<InspectWorkflow>();
         var profile = new WorkflowConfigDefault();
-        Assert.True(validateWorkflowProfile.ConfigDefault(profile));
+        Assert.Equal(0, validateWorkflowProfile.Statically(profile));
     }
 
     [Fact]
     public void ExistingLoggerIsValid()
     {
         using var scope = testApp.Services.CreateScope();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
+        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<InspectWorkflow>();
 
         var profile = new WorkflowConfigDefault { Logger = "file-28-days" };
-        Assert.True(validateWorkflowProfile.ConfigDefault(profile));
+        Assert.Equal(0, validateWorkflowProfile.Statically(profile));
     }
 
     [Fact]
     public void NonExistingLoggerIsNotValid()
     {
         using var scope = testApp.Services.CreateScope();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<ValidateWorkflow>();
+        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<InspectWorkflow>();
 
         var logEvents = new LogEventBuffer();
         using var unsubscribe = scope.ObservableSink.Subscribe(logEvents);
 
         // test: This logger does not exist.
         var profile = new WorkflowConfigDefault { Logger = "fake-28-days" };
-        Assert.False(validateWorkflowProfile.ConfigDefault(profile));
+        Assert.Equal(0, validateWorkflowProfile.Statically(profile));
 
         var errors = logEvents.WhereMin(LogEventLevel.Error).ToList();
         Assert.Equal(1, errors.Count);
