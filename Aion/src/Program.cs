@@ -76,7 +76,7 @@ builder.Services.AddScoped<WorkflowPollingJob>();
 
 builder.Services.AddSingleton<ValidateWorkflow>();
 builder.Services.AddSingleton<ScheduleWorkflow>();
-builder.Services.AddSingleton<FindWorkflows>();
+builder.Services.AddSingleton<SearchRepository>();
 builder.Services.AddSingleton<LoadFile>();
 builder.Services.AddSingleton<LoadWorkflow>();
 builder.Services.AddSingleton<ExecuteWorkflow>();

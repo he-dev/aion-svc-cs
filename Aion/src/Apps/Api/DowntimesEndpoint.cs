@@ -24,7 +24,7 @@ public static class DowntimesEndpoint
 
     private static async Task<IResult> GetDowntimes(GetDowntimes getDowntimes)
     {
-        var downtimes = await getDowntimes.Where(null);
+        var downtimes = await getDowntimes.Where(WorkflowPattern.Any);
         return Results.Ok(new
         {
             downtimes =

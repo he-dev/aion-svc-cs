@@ -11,16 +11,16 @@ namespace Aion.Core.Downtimes;
 public class EndDowntime
 (
     ILogger<EndDowntime> logger,
-    FindWorkflows findWorkflows
+    SearchRepository searchRepository
 )
 {
-    public async Task<IImmutableList<WorkflowDowntime>> Now(Data.WorkflowPattern workflowPattern)
+    public async Task<IImmutableList<WorkflowDowntime>> Now(WorkflowPattern workflowPattern)
     {
-        using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern));
+        using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern.Value));
 
         var workflowDowntimes = new List<WorkflowDowntime>();
 
-        foreach (var workflowPath in findWorkflows.Where(workflowPattern))
+        foreach (var workflowPath in searchRepository.ForWorkflows(workflowPattern))
         {
             try
             {

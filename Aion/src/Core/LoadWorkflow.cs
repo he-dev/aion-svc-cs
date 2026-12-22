@@ -1,12 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Aion.Data;
 using Aion.Data.Configs;
@@ -21,23 +16,21 @@ namespace Aion.Core;
 public class LoadWorkflow
 (
     ILogger<LoadWorkflow> logger,
-    FindWorkflows findWorkflows,
+    SearchRepository searchRepository,
     LoadFile loadFile,
     ValidateWorkflow validateWorkflow
 )
 {
-    private static readonly IImmutableList<string> Extensions = [".json", ".yaml", ".yml"];
-
     public async Task<WorkflowConfig?> Config(string name)
     {
-        return findWorkflows.Where(name) switch
+        return searchRepository.ForWorkflows(WorkflowPattern.Parse(name)) switch
         {
             { Count: 1 } matches => await Config(matches.Single()),
             _ => null
         };
     }
 
-    public async Task<WorkflowConfig?> Config(WorkflowPath workflowPath)
+    public async Task<WorkflowConfig?> Config(RepositoryFilePath workflowPath)
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("workflow.name", workflowPath.Name)]);
 
@@ -83,41 +76,15 @@ public class LoadWorkflow
         return config;
     }
 
-    public async Task<WorkflowConfigDefault> ConfigDefault(WorkflowPath workflowPath)
+    public async Task<WorkflowConfigDefault> ConfigDefault(RepositoryFilePath workflowPath)
     {
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
 
         var configDefault = WorkflowConfigDefault.Empty;
-        var rootDepth = Path.GetFullPath(workflowPath.Root).Depth();
-        var directory = Path.GetDirectoryName(workflowPath)!;
-        do
+        foreach (var path in searchRepository.ForDefaults(workflowPath))
         {
-            var configPaths =
-                Extensions
-                    .Select(ext => Path.Join(directory, $"{WorkflowConfigDefault.FileName}{ext}"))
-                    .Where(File.Exists)
-                    .ToList();
-
-            switch (configPaths)
-            {
-                case { Count: 0 }:
-                    logger.Wired.Tick.LogDebug("Load workflow config-default {workflow.config.name} - {activity.event}: {activity.branch:l}", WorkflowConfigDefault.FileName, Wired.FromScope, Branch.WhenDoesNotExist);
-                    break;
-
-                case { Count: 1 }:
-                    configDefault += await loadFile.SingleOrNull<WorkflowConfigDefault>(configPaths[0]) ?? WorkflowConfigDefault.Empty;
-                    break;
-
-                // note: Too many files.
-                default:
-                    logger.Wired.Tick.LogError("Load workflow config-default {workflow.config.name} - {activity.event}: {activity.branch:l}; Only one file extension is supported.", WorkflowConfigDefault.FileName, Wired.FromScope, Branch.WhenAmbiguous);
-                    break;
-            }
-
-            directory = Path.GetDirectoryName(directory)!;
-
-            // core: Stop searching when we reach the root directory.
-        } while (directory.Depth() >= rootDepth);
+            configDefault += await loadFile.SingleOrNull<WorkflowConfigDefault>(path) ?? WorkflowConfigDefault.Empty;
+        }
 
         return
             validateWorkflow.ConfigDefault(configDefault)
@@ -135,7 +102,6 @@ public class LoadWorkflow
     {
         public static ActivityBranch WhenDoesNotExist { get; } = new(nameof(WhenDoesNotExist));
         public static ActivityBranch WhenInvalid { get; } = new(nameof(WhenInvalid));
-        public static ActivityBranch WhenAmbiguous { get; } = new(nameof(WhenAmbiguous));
         public static ActivityBranch WhenOkay { get; } = new(nameof(WhenInvalid));
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Aion.Core;
+using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,12 +20,12 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
     public async Task CanRenderVariables()
     {
         using var scope = testApp.Services.CreateScope();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
         using var unsubscribeFork = scope.ObservableSink.SubscribeBuffer(out var logs);
 
-        var workflowPath = findWorkflows.Where("**/variables").Single();
+        var workflowPath = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/variables")).Single();
         var workflow = await loadWorkflow.Config(workflowPath);
         await executeWorkflow.Invoke(workflow!, []);
 
@@ -48,13 +49,13 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
     public async Task CanExecuteTypicalWorkflowScenarios(string[] testCase)
     {
         using var scope = testApp.Services.CreateScope();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         var executeWorkflow = scope.ServiceProvider.GetRequiredService<ExecuteWorkflow>();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         // core: Load the template-workflow.
-        var workflowPath = findWorkflows.Where("tests/hello").Single();
+        var workflowPath = searchRepository.ForWorkflows(WorkflowPattern.Parse("tests/hello")).Single();
         var workflow = Assert.NotNull(await loadWorkflow.Config(workflowPath));
 
         // core: Apply the testCase to the workflow.

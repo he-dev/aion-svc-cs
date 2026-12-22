@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using Aion.Core;
+using Aion.Data;
 using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,14 +11,14 @@ using Xunit;
 
 namespace Aion.Tests.Util;
 
-public class FindWorkflowsTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
+public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {
     [Fact]
     public void FindsWorkflowByName()
     {
         using var scope = testApp.Services.CreateScope();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
-        var results =  findWorkflows.Where("**/hello-cmd");
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
+        var results = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-cmd"));
         Assert.Equal(1, results.Count);
         Assert.Equal("hello/hello-cmd", results.Single().Name);
     }
@@ -26,8 +27,8 @@ public class FindWorkflowsTest(TestWebApplication testApp) : IClassFixture<TestW
     public void FindsWorkflowByNameWithExtension()
     {
         using var scope = testApp.Services.CreateScope();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
-        var results =  findWorkflows.Where("**/hello-npc.json");
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
+        var results = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-npc.json"));
         Assert.Equal(1, results.Count);
         Assert.Equal("hello/hello-npc", results.Single().Name);
     }
@@ -37,12 +38,12 @@ public class FindWorkflowsTest(TestWebApplication testApp) : IClassFixture<TestW
     {
         using var scope = testApp.Services.CreateScope();
         var forkLogging = scope.ServiceProvider.GetRequiredService<ObservableSink>();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
 
         var logEvents = new LogEventBuffer();
         using var unsubscribe = forkLogging.Subscribe(logEvents);
 
-        var results =  findWorkflows.Where("trash/duplicate");
+        var results = searchRepository.ForWorkflows(WorkflowPattern.Parse("trash/duplicate"));
         Assert.Equal(0, results.Count);
 
         var errors = logEvents.WhereMin(LogEventLevel.Error).ToList();

@@ -1,39 +1,33 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Linq;
+using System;
+using System.IO;
 
 namespace Aion.Data;
 
-public record WorkflowPattern(string Value) : IEnumerable<string>
+public sealed record WorkflowPattern
 {
-    private static readonly ImmutableList<string> Extensions = [".json", ".yaml", ".yml"];
+    public static WorkflowPattern Any { get; } = new("**/*");
 
-    public static readonly WorkflowPattern Any = new("**/*");
+    public string Value { get; }
 
+    private WorkflowPattern(string value) => Value = value;
+
+    /// <summary>Normalizes a file pattern and treats omitted or blank patterns as a request for all workflows.</summary>
     public static WorkflowPattern Parse(string? pattern)
     {
-        return string.IsNullOrWhiteSpace(pattern) ? Any : new WorkflowPattern(pattern);
+        if (string.IsNullOrWhiteSpace(pattern))
+        {
+            return Any;
+        }
+
+        var value = SlashPath.Sanitize(pattern);
+        var name = Path.GetFileName(value);
+        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." or "**")
+        {
+            throw new ArgumentException($"Pattern '{pattern}' must end with a file name or file wildcard.", nameof(pattern));
+        }
+
+        return new WorkflowPattern(value);
     }
 
-    public IEnumerator<string> GetEnumerator()
-    {
-        // core: When the pattern contains the file extension, assume it points to a specific file.
-        if (Extensions.Any(ext => Value.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
-        {
-            yield return Value;
-        }
-        else
-        {
-            foreach (var extension in Extensions)
-            {
-                yield return $"{Value}{extension}";
-            }
-        }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-    public static implicit operator WorkflowPattern(string pattern) => Parse(pattern);
+    public override string ToString() => Value;
 }

@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using System.Threading.Tasks;
 using Aion.Core;
+using Aion.Data;
 using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
 using Wiretap.Extensions.Serilog.Util;
@@ -14,11 +15,11 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
     public async Task CanLoadDefaults()
     {
         using var scope = testApp.Services.CreateScope();
-        var findWorkflows = scope.ServiceProvider.GetRequiredService<FindWorkflows>();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
-        var workflowPath = findWorkflows.Where("**/hello-cmd").Single();
+        var workflowPath = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-cmd")).Single();
         var workflowDefault = await loadWorkflow.ConfigDefault(workflowPath);
         Assert.NotNull(workflowDefault);
         Assert.Equal("one", workflowDefault.Variables["one"]);

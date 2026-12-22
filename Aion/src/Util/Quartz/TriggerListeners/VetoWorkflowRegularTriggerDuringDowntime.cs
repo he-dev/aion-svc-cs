@@ -15,7 +15,7 @@ namespace Aion.Util.Quartz.TriggerListeners;
 public class VetoWorkflowRegularTriggerDuringDowntime
 (
     ILogger<VetoWorkflowRegularTriggerDuringDowntime> logger,
-    FindWorkflows findWorkflows
+    SearchRepository searchRepository
 ) : ITriggerListener
 {
     public string Name => nameof(VetoWorkflowRegularTriggerDuringDowntime);
@@ -28,7 +28,7 @@ public class VetoWorkflowRegularTriggerDuringDowntime
         try
         {
             // core: Get the triggered workflow's path and check its downtime.
-            var workflowMatch = findWorkflows.Where(input.WorkflowName).Single();
+            var workflowMatch = searchRepository.ForWorkflows(WorkflowPattern.Parse(input.WorkflowName)).Single();
             if (await WorkflowDowntime.FromFile(workflowMatch) is { } workflowDowntime)
             {
                 if (workflowDowntime.Status == WorkflowDowntimeStatus.Expired)
@@ -67,7 +67,7 @@ public class VetoWorkflowRegularTriggerDuringDowntime
 
     public ValueTask TriggerFired(ITrigger trigger, IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
-        var workflowPath = trigger.JobDataMap.GetString(nameof(WorkflowPath))!;
+        var workflowPath = trigger.JobDataMap.GetString("WorkflowPath")!;
 
         using var scope = logger.BeginScopeWith(("@workflow.name", workflowPath));
         logger.LogDebug("Workflow trigger '{trigger.name}' has fired.", trigger.Key.Name);
@@ -76,7 +76,7 @@ public class VetoWorkflowRegularTriggerDuringDowntime
 
     public ValueTask TriggerMisfired(ITrigger trigger, CancellationToken cancellationToken = default)
     {
-        var workflowPath = trigger.JobDataMap.GetString(nameof(WorkflowPath))!;
+        var workflowPath = trigger.JobDataMap.GetString("WorkflowPath")!;
 
         using var scope = logger.BeginScopeWith(("@workflow.name", workflowPath));
         logger.LogWarning("Workflow trigger '{trigger.name}' has misfired.", trigger.Key.Name);
