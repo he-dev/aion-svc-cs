@@ -1,0 +1,3 @@
+variables:
+  FromParent: parent
+  Winner: parent

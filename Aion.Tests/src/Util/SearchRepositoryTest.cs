@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
+using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
 namespace Aion.Tests.Util;
@@ -54,5 +55,57 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
 
         Assert.Equal("trash/duplicate",  workflowName);
         Assert.Equal(2, workflowCount);
+    }
+
+    // todo: Revisit the repeated workflow lookup once the inheritance scenarios settle.
+    [Fact]
+    public void ReturnsDefaultsFromRootToWorkflowDirectory()
+    {
+        using var scope = testApp.Services.CreateScope();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
+        var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/parent/child/inherited")).Single();
+
+        var defaults = searchRepository.ForDefaults(workflow).Select(path => path.Relative.Value).ToArray();
+
+        Assert.Equal
+        (
+            [
+                ".default.json",
+                "inheritance/.default.json",
+                "inheritance/parent/.default.yaml",
+                "inheritance/parent/child/.default.yml"
+            ],
+            defaults
+        );
+    }
+
+    [Fact]
+    public void IgnoresDefaultsFromSiblingDirectories()
+    {
+        using var scope = testApp.Services.CreateScope();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
+        var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/parent/child/overridden")).Single();
+
+        var defaults = searchRepository.ForDefaults(workflow).Select(path => path.Relative.Value).ToArray();
+
+        Assert.Contains("inheritance/parent/.default.yaml", defaults);
+        Assert.DoesNotContain("inheritance/sibling/.default.json", defaults);
+    }
+
+    [Fact]
+    public void ReportsAmbiguousDefaultsAndKeepsUnambiguousAncestors()
+    {
+        using var scope = testApp.Services.CreateScope();
+        var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
+        var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/ambiguous/inherited")).Single();
+        using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
+
+        var defaults = searchRepository.ForDefaults(workflow).Select(path => path.Relative.Value).ToArray();
+
+        Assert.Equal([".default.json", "inheritance/.default.json"], defaults);
+
+        var error = logEvents.WhereLogger<SearchRepository>().WhereMin(LogEventLevel.Error).Single();
+        Assert.Equal("inheritance/ambiguous/.default", error.Scalar<string>("workflow.name"));
+        Assert.Equal(2, error.Scalar<int>("workflow.count"));
     }
 }

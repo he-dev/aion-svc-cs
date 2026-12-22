@@ -1,0 +1,11 @@
+{
+  "Enabled": false,
+  "Cron": "0 0 0 * * ?",
+  "Steps": [
+    {
+      "Enabled": false,
+      "FileName": "cmd.exe",
+      "Arguments": ["/d", "/c", "exit 0"]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Aion.Apps.Daemon;
 using Aion.Core;
@@ -58,6 +59,26 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Parse("**/hello-npc.yaml"));
         trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 1 * * * ?", trigger.CronExpressionString);
+    }
+
+    [Fact]
+    public async Task UsesWorkflowNameForCustomTriggerIdentity()
+    {
+        using var scope = testApp.Services.CreateScope();
+        var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
+        using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
+
+        await scheduleWorkflow.Custom<WorkflowCustomJob>
+        (
+            WorkflowPattern.Parse("hello/hello-npc.json"),
+            new WorkflowOverride { StartAt = DateTimeOffset.UtcNow.AddHours(1) }
+        );
+
+        var key = new TriggerKey("hello/hello-npc", "custom://workflows");
+        Assert.NotNull(await Scheduler.GetTrigger(key));
+
+        var scheduled = logEvents.WhereLogger<ScheduleWorkflow>().WhereProperty(ScheduleWorkflow.Branch.WhenScheduleJob).Single();
+        Assert.Equal(key.ToString(), scheduled.Scalar<string>("workflow.trigger.key"));
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

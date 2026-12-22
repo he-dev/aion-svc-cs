@@ -1,0 +1,15 @@
+{
+  "Enabled": false,
+  "Cron": "0 0 0 * * ?",
+  "Variables": {
+    "Winner": "workflow"
+  },
+  "Logger": "file-28-days",
+  "Steps": [
+    {
+      "Enabled": false,
+      "FileName": "cmd.exe",
+      "Arguments": ["/d", "/c", "exit 0"]
+    }
+  ]
+}

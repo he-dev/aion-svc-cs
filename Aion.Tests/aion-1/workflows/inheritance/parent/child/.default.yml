@@ -1,0 +1,4 @@
+variables:
+  FromChild: child
+  Winner: child
+logger: inheritance-child
