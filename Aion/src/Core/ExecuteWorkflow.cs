@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -25,27 +26,29 @@ public class ExecuteWorkflow
     LoadWorkflow loadWorkflow,
     CreateLogger createLogger,
     ObservableSink observableSink,
-    ExecuteStep executeStep,
-    ScheduleWorkflow scheduleWorkflow
+    ExecuteStep executeStep
 )
 {
-    public async Task<bool> WhenExists(string name, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
-    {
-        if (await loadWorkflow.Config(name) is { } config)
-        {
-            await Invoke(config, customSteps, cancellationToken);
-            return true;
-        }
-
-        return false;
-    }
-
-    public async Task Invoke(WorkflowConfig workflow, IReadOnlyList<string> customSteps, CancellationToken cancellationToken = default)
+    public async Task WhenEnabled(WorkflowConfig workflow, WorkflowMode workflowMode, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
-        using var scope = logger.BeginScopeAbout("executing-workflow", ActivityStory.Baseline, ("workflow.name", workflow.Name));
+        using var scope = logger.BeginScopeAbout(Code<ExecuteWorkflow>.WithCaller().Kebab, ActivityStory.Baseline, ("workflow.name", workflow.Name));
         logger.Wired.Init.LogDebug("{activity.about:l}: {workflow.name} - {activity.event:l}", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+
+        if (!workflow.Enabled)
+        {
+            logger.Wired.Veto.LogError("Execute workflow {workflow.name} - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope);
+            return;
+        }
+
+        if (!workflow.Steps.Any(s => s.Enabled))
+        {
+            logger.Wired.Veto.LogError("Execute workflow {workflow.name} - {activity.event:l}: no steps to execute.", Wired.FromScope, Wired.FromScope);
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         try
         {
@@ -55,7 +58,7 @@ public class ExecuteWorkflow
                     .Add(TemplateVariable.Repository("Path", schedulerOptions.Value.Repository.Path))
                     .Add(TemplateVariable.Repository("Name", schedulerOptions.Value.Repository.Name))
                     .Add(TemplateVariable.Workflow("Name", workflow.Name))
-                    .Add(TemplateVariable.Workflow("Mode", WorkflowMode.Default));
+                    .Add(TemplateVariable.Workflow("Mode", workflowMode));
 
             var scriptObject = templateVariables.ToScriptObject();
 
@@ -75,18 +78,21 @@ public class ExecuteWorkflow
             var workflowLogger = createLogger.FromJsonOrDefault(workflowLoggerConfig) ?? global::Serilog.Core.Logger.None;
             using var unsubscribe = observableSink.Subscribe(workflowLogger.Write);
 
-            if (customSteps is { Count: > 0 })
+            foreach (var step in workflow.Steps)
             {
-                await Custom(workflow, templateVariables, customSteps, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                await executeStep.AsProcess(step, templateVariables, cancellationToken);
             }
-            else
-            {
-                await Default(workflow, templateVariables, cancellationToken);
-            }
+
+            logger.Wired.Okay.LogInformation
+            (
+                "Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms.",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope
+            );
         }
         catch (OperationCanceledException)
         {
-            logger.Wired.Halt.Properties(Branch.WhenCancelled).LogInformation
+            logger.Wired.Halt.LogInformation
             (
                 "Execute workflow {workflow.name} - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -94,75 +100,88 @@ public class ExecuteWorkflow
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.Properties(Branch.WhenCrash).LogInformation
+            logger.Wired.Fail.LogInformation
             (
                 ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
         }
     }
+}
 
-    private async Task Default
-    (
-        WorkflowConfig workflow,
-        ImmutableList<TemplateVariable> templateVariables,
-        CancellationToken cancellationToken
-    )
+public sealed class WorkflowExecutionContext(IReadOnlyDictionary<string, string> variables) : IEnumerable<TemplateVariable>
+{
+    /// <summary>Identifies a single workflow execution independently of its distributed trace.</summary>
+    public Guid ExecutionId { get; } = Guid.NewGuid();
+
+    public required SlashPath RepositoryHome { get; init; }
+    public required string RepositoryName { get; init; }
+    public required string WorkflowName { get; init; }
+    public required WorkflowMode WorkflowMode { get; init; }
+
+    public IReadOnlyDictionary<string, string> WorkflowVariables
     {
-        if (!workflow.Enabled)
+        get
         {
-            logger.Wired.Veto.Properties(Branch.WhenDisabled).LogError("Execute workflow {workflow.name} - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope);
-            return;
-        }
-
-        foreach (var step in workflow.Steps)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            await executeStep.AsProcess(step, templateVariables, cancellationToken);
-        }
-
-        logger.Wired.Okay.Properties(Branch.WhenDefaultSteps).LogInformation
-        (
-            "Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms.",
-            Wired.FromScope, Wired.FromScope, Wired.FromScope
-        );
-    }
-
-    private async Task Custom
-    (
-        WorkflowConfig workflow,
-        ImmutableList<TemplateVariable> templateVariables,
-        IReadOnlyList<string> customSteps,
-        CancellationToken cancellationToken
-    )
-    {
-        foreach (var name in customSteps)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (workflow.Steps.SingleOrDefault(s => name.Equals(s.Name, StringComparison.InvariantCultureIgnoreCase)) is { } step)
+            if (field is not null)
             {
-                await executeStep.AsProcess(step with { Enabled = true }, templateVariables, cancellationToken);
+                return field;
             }
-            else
-            {
-                logger.Wired.Tick.Properties(Branch.WhenCustomStepNotFound).LogError("Execute step {workflow.step.name} - {activity.event:l}: does not exist.", name, Wired.FromScope);
-            }
+
+            // note: Using only constants keeps rendering independent of declaration order.
+            var scriptObject = Constant().ToScriptObject();
+            return field = variables.ToDictionary
+            (
+                variable => variable.Key,
+                variable => RenderTemplate.String(variable.Value, scriptObject)
+            );
+        }
+    }
+
+    private IEnumerable<TemplateVariable> Constant()
+    {
+        yield return TemplateVariable.Repository("Path", RepositoryHome.Value);
+        yield return TemplateVariable.Repository("Name", RepositoryName);
+        yield return TemplateVariable.Workflow("Name", WorkflowName);
+        yield return TemplateVariable.Workflow("Mode", WorkflowMode);
+        yield return TemplateVariable.Workflow("ExecutionId", ExecutionId);
+    }
+
+    public IEnumerator<TemplateVariable> GetEnumerator()
+    {
+        foreach (var variable in Constant())
+        {
+            yield return variable;
         }
 
-        logger.Wired.Okay.Properties(Branch.WhenCustomSteps).LogInformation
-        (
-            "Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms.",
-            Wired.FromScope, Wired.FromScope, Wired.FromScope
-        );
+        foreach (var (name, value) in WorkflowVariables)
+        {
+            yield return TemplateVariable.Workflow(name, value);
+        }
     }
 
-    public static class Branch
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+public sealed class StepExecutionContext(WorkflowExecutionContext workflow) : IEnumerable<TemplateVariable>
+{
+    public required int StepIndex { get; init; }
+    public required string? StepName { get; init; }
+    public required string? TraceId { get; init; }
+    public required string? SpanId { get; init; }
+
+    public IEnumerator<TemplateVariable> GetEnumerator()
     {
-        public static ActivityBranch WhenCrash { get; } = new(nameof(WhenCrash));
-        public static ActivityBranch WhenDisabled { get; } = new(nameof(WhenDisabled));
-        public static ActivityBranch WhenCancelled { get; } = new(nameof(WhenCancelled));
-        public static ActivityBranch WhenDefaultSteps { get; } = new(nameof(WhenDefaultSteps));
-        public static ActivityBranch WhenCustomSteps { get; } = new(nameof(WhenCustomSteps));
-        public static ActivityBranch WhenCustomStepNotFound { get; } = new(nameof(WhenCustomStepNotFound));
+        foreach (var variable in workflow)
+        {
+            yield return variable;
+        }
+
+        yield return TemplateVariable.Trace("Id", TraceId);
+        yield return TemplateVariable.Trace("SpanId", SpanId);
+        yield return TemplateVariable.Step("Index", StepIndex);
+        yield return TemplateVariable.Step("Name", StepName);
     }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

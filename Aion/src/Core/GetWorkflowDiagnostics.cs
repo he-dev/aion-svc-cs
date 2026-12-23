@@ -79,7 +79,7 @@ public class GetWorkflowDiagnostics
                     Enabled: workflow.Enabled,
                     Cron: workflow.Cron,
                     Next: next,
-                    Steps: workflow.Steps.Length,
+                    Steps: workflow.Steps.Count,
                     JobKey: jobKey,
                     TriggerKeys: triggers?.Select(t => t.Key).ToImmutableList(),
                     Logs: logs

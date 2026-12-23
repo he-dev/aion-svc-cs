@@ -74,7 +74,7 @@ public class InspectWorkflow
             }
         }
 
-        if (workflow.Steps is null || workflow.Steps.Length == 0)
+        if (workflow.Steps is null || workflow.Steps.Count == 0)
         {
             logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps), "is null or empty");
         }

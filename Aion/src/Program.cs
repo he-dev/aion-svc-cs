@@ -78,6 +78,7 @@ builder.Services.AddSingleton<ScheduleWorkflow>();
 builder.Services.AddSingleton<SearchRepository>();
 builder.Services.AddSingleton<LoadFile>();
 builder.Services.AddSingleton<LoadWorkflow>();
+builder.Services.AddSingleton<ConfigureWorkflow>();
 builder.Services.AddSingleton<ExecuteWorkflow>();
 builder.Services.AddSingleton<ExecuteStep>();
 builder.Services.AddSingleton<StartProcess>();

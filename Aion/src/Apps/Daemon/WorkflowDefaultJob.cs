@@ -16,6 +16,7 @@ namespace Aion.Apps.Daemon;
 public class WorkflowDefaultJob
 (
     ILogger<WorkflowDefaultJob> logger,
+    LoadWorkflow loadWorkflow,
     ExecuteWorkflow executeWorkflow,
     ScheduleWorkflow scheduleWorkflow
 ) : IJob<WorkflowDefaultInput>
@@ -34,8 +35,9 @@ public class WorkflowDefaultJob
 
         try
         {
-            if (await executeWorkflow.WhenExists(input.WorkflowName, ImmutableList<string>.Empty, cancellationToken))
+            if (await loadWorkflow.Config(input.WorkflowName) is { } config)
             {
+                await executeWorkflow.WhenEnabled(config, WorkflowMode.Custom, cancellationToken);
                 logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             }
             else

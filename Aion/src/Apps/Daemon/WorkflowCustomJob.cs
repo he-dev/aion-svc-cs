@@ -15,6 +15,8 @@ namespace Aion.Apps.Daemon;
 public class WorkflowCustomJob
 (
     ILogger<WorkflowCustomJob> logger,
+    LoadWorkflow loadWorkflow,
+    ConfigureWorkflow configureWorkflow,
     ExecuteWorkflow executeWorkflow
 ) : IJob<WorkflowCustomInput>
 {
@@ -32,8 +34,12 @@ public class WorkflowCustomJob
 
         try
         {
-            await executeWorkflow.WhenExists(input.WorkflowName, input.WorkflowSteps, cancellationToken);
-            logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            if (await loadWorkflow.Config(input.WorkflowName) is { } config)
+            {
+                config = configureWorkflow.WithSteps(config, input.WorkflowSteps);
+                await executeWorkflow.WhenEnabled(config, WorkflowMode.Custom, cancellationToken);
+                logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            }
         }
         catch (OperationCanceledException)
         {

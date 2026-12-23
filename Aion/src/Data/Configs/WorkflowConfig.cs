@@ -20,7 +20,7 @@ public record WorkflowConfig
 
     public string? Logger { get; init; }
 
-    public StepConfig[] Steps { get; init; } = [];
+    public List<StepConfig> Steps { get; init; } = [];
 }
 
 public record StepConfig
@@ -33,7 +33,7 @@ public record StepConfig
 
     public string FileName { get; init; } = null!;
 
-    public string[] Arguments { get; init; } = [];
+    public List<string> Arguments { get; init; } = [];
 
     public Dictionary<string, string> Environment { get; init; } = new();
 
