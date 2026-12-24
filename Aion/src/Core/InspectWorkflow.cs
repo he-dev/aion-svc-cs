@@ -4,10 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using Aion.Data.Configs;
-using Aion.Data.Scheduler;
 using Aion.Util;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Quartz;
 using Serilog.Events;
 using Wiretap.Core;
@@ -21,8 +19,7 @@ namespace Aion.Core;
 public class InspectWorkflow
 (
     ILogger<InspectWorkflow> logger,
-    ObservableSink observableSink,
-    IOptions<SchedulerOptions> schedulerOptions
+    ObservableSink observableSink
 )
 {
     private static readonly SelectProperty<WorkflowConfig> WorkflowProperty = new();
@@ -65,14 +62,7 @@ public class InspectWorkflow
             }
         }
 
-        if (workflow.Logger is not null)
-        {
-            var loggerPath = Path.Join(schedulerOptions.Value.Repository.Path, "loggers", $"{workflow.Logger}.json");
-            if (!File.Exists(loggerPath))
-            {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Logger), $"{workflow.Logger} does not exist");
-            }
-        }
+        // SubscribeWorkflowLogger resolves the optional logger template once the execution context exists.
 
         if (workflow.Steps is null || workflow.Steps.Count == 0)
         {

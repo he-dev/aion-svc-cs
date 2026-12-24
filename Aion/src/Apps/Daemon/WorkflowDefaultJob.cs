@@ -37,7 +37,7 @@ public class WorkflowDefaultJob
         {
             if (await loadWorkflow.Config(input.WorkflowName) is { } config)
             {
-                await executeWorkflow.WhenEnabled(config, WorkflowMode.Custom, cancellationToken);
+                await executeWorkflow.WhenEnabled(config, WorkflowMode.Default, cancellationToken);
                 logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             }
             else

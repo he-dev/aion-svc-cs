@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aion.Data;
 using Aion.Data.Configs;
 using Aion.Util;
 using Aion.Util.Dotnet;
@@ -27,7 +25,7 @@ public class ExecuteStep
     public async Task AsProcess
     (
         StepConfig step,
-        IImmutableList<TemplateVariable> templateVariables,
+        WorkflowRenderingContext workflowContext,
         CancellationToken cancellationToken = default
     )
     {
@@ -48,11 +46,6 @@ public class ExecuteStep
             return;
         }
 
-        templateVariables =
-            templateVariables
-                .Add(TemplateVariable.Trace("Id", Activity.Current?.TraceId.ToString()))
-                .Add(TemplateVariable.Trace("SpanId", Activity.Current?.SpanId.ToString()));
-
         try
         {
             // core: Throwing it inside the try/catch so that it can be logged here.
@@ -65,11 +58,14 @@ public class ExecuteStep
             // note: Template variable renderings are small and fast. It does not matter that they are inside the timeout.
             try
             {
-                var scriptObject =
-                    templateVariables
-                        .Add(TemplateVariable.Step("Index", step.Index))
-                        .Add(TemplateVariable.Step("Name", step.Name))
-                        .ToScriptObject();
+                var context = new StepRenderingContext(workflowContext)
+                {
+                    StepIndex = step.Index,
+                    StepName = step.Name,
+                    TraceId = Activity.Current?.TraceId.ToString(),
+                    SpanId = Activity.Current?.SpanId.ToString()
+                };
+                var scriptObject = context.ToScriptObject();
 
                 var fileName = RenderTemplate.String(step.FileName, scriptObject);
                 var arguments = step.Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).ToList();

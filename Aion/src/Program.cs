@@ -84,6 +84,7 @@ builder.Services.AddSingleton<ExecuteStep>();
 builder.Services.AddSingleton<StartProcess>();
 builder.Services.AddSingleton<GetWorkflowDiagnostics>();
 builder.Services.AddSingleton<CreateLogger>();
+builder.Services.AddSingleton<SubscribeWorkflowLogger>();
 
 builder.Services.AddSingleton<GetDowntimes>();
 builder.Services.AddSingleton<SetDowntime>();

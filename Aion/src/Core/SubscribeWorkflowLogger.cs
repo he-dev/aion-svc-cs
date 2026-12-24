@@ -24,14 +24,12 @@ public class SubscribeWorkflowLogger
     ObservableSink observableSink
 )
 {
-    public const string ExecutionId = "workflow.execution_id";
-
-    /// <summary>Subscribes the configured logger to events from the current workflow execution until disposed.</summary>
-    /// <remarks>The enclosing workflow scope must carry <see cref="WorkflowExecutionContext.ExecutionId"/> under <see cref="ExecutionId"/>.
+    /// <summary>Subscribes the configured logger to events matching <paramref name="filter"/> until disposed.</summary>
+    /// <remarks>Pass the same property used to identify the execution in the enclosing workflow scope.
     /// Keep the subscription alive through the workflow's terminal event.</remarks>
-    public async Task<IDisposable?> WhenConfigured(string? template, WorkflowExecutionContext context)
+    public async Task<IDisposable?> WhenConfigured(string? template, WorkflowRenderingContext context, LogEventProperty filter)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("workflow.name", context.WorkflowName)]);
+        using var scope = logger.BeginScopeAbout(Code<SubscribeWorkflowLogger>.WithCaller().Kebab, ActivityStory.Internal, ("workflow.name", context.WorkflowName));
 
         try
         {
@@ -70,10 +68,10 @@ public class SubscribeWorkflowLogger
             try
             {
                 // core: A single trace can span several workflow executions.
-                LogEventProperty execution = (ExecutionId, context.ExecutionId);
-                subscription = observableSink
-                    .Where(e => e.ScalarEquals(execution))
-                    .Subscribe(workflowLogger.Write);
+                subscription =
+                    observableSink
+                        .Where(e => e.ScalarEquals(filter))
+                        .Subscribe(workflowLogger.Write);
 
                 logger.Wired.Okay.LogInformation("Subscribe workflow logger {logger.name} - {activity.event:l}.", name, Wired.FromScope);
                 return Disposable.Create(() => Unsubscribe(subscription, workflowLogger));

@@ -32,21 +32,17 @@ public class InspectWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
     }
 
     [Fact]
-    public void NonExistingLoggerIsNotValid()
+    public void AllowsMissingLoggerDuringStaticInspection()
     {
         using var scope = testApp.Services.CreateScope();
-        var validateWorkflowProfile = scope.ServiceProvider.GetRequiredService<InspectWorkflow>();
+        var inspectWorkflow = scope.ServiceProvider.GetRequiredService<InspectWorkflow>();
 
         var logEvents = new LogEventBuffer();
         using var unsubscribe = scope.ObservableSink.Subscribe(logEvents);
 
         // test: This logger does not exist.
         var profile = new WorkflowConfigDefault { Logger = "fake-28-days" };
-        Assert.Equal(0, validateWorkflowProfile.Statically(profile));
-
-        var errors = logEvents.WhereMin(LogEventLevel.Error).ToList();
-        Assert.Equal(1, errors.Count);
-
-        var propertyIssue = errors[0].Scalar<string>("workflow.property.issue");
-        Assert.Equal($"does not exist", propertyIssue);
-    } }
+        Assert.Equal(0, inspectWorkflow.Statically(profile));
+        Assert.Empty(logEvents.WhereMin(LogEventLevel.Error));
+    }
+}

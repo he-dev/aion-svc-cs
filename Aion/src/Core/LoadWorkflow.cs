@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Aion.Data;
 using Aion.Data.Configs;
@@ -100,11 +99,5 @@ public class LoadWorkflow
             inspectWorkflow.Statically(configDefault) is var count and > 0
                 ? WorkflowConfigDefault.Empty
                 : configDefault;
-    }
-
-    public async Task<JsonObject?> Logger(string path)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        return await loadFile.FromOrDefault<JsonObject>(path);
     }
 }
