@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reactive.Disposables;
@@ -6,9 +7,10 @@ using System.Reactive.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Aion.Data;
-using Aion.Util.Scriban;
+using Aion.Data.Scheduler;
 using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
@@ -19,17 +21,17 @@ namespace Aion.Core;
 public class SubscribeWorkflowLogger
 (
     ILogger<SubscribeWorkflowLogger> logger,
+    IOptions<SchedulerOptions> schedulerOptions,
     LoadFile loadFile,
     CreateLogger createLogger,
     ObservableSink observableSink
 )
 {
-    /// <summary>Subscribes the configured logger to events matching <paramref name="filter"/> until disposed.</summary>
-    /// <remarks>Pass the same property used to identify the execution in the enclosing workflow scope.
-    /// Keep the subscription alive through the workflow's terminal event.</remarks>
-    public async Task<IDisposable?> WhenConfigured(string? template, WorkflowRenderingContext context, LogEventProperty filter)
+    /// <summary>Subscribes the configured logger to events from the current trace until disposed.</summary>
+    /// <remarks>Keep the subscription alive through the workflow's terminal event.</remarks>
+    public async Task<IDisposable?> WhenConfigured(string? template, RenderWorkflowProperty renderWorkflowProperty)
     {
-        using var scope = logger.BeginScopeAbout(Code<SubscribeWorkflowLogger>.WithCaller().Kebab, ActivityStory.Internal, ("workflow.name", context.WorkflowName));
+        using var scope = logger.BeginScopeAbout(Code<SubscribeWorkflowLogger>.WithCaller().Kebab, ActivityStory.Internal, ("workflow.name", renderWorkflowProperty.WorkflowName));
 
         try
         {
@@ -39,15 +41,14 @@ public class SubscribeWorkflowLogger
                 return null;
             }
 
-            var scriptObject = context.ToScriptObject();
-            var name = RenderTemplate.String(template, scriptObject);
+            var name = renderWorkflowProperty.FromTemplate(template);
             if (string.IsNullOrWhiteSpace(name) || Path.IsPathRooted(name) || SlashPath.Sanitize(name).Split('/').Contains(".."))
             {
                 logger.Wired.Veto.LogError("Subscribe workflow logger {logger.name} - {activity.event:l}: invalid name.", name, Wired.FromScope);
                 return null;
             }
 
-            var path = context.RepositoryHome.Join("loggers").Join($"{name}.json");
+            SlashPath path = Path.Join(schedulerOptions.Value.Repository.Path, "loggers", $"{name}.json");
             var document = await loadFile.FromOrDefault<JsonObject>(path);
             if (document?["Serilog"] is not JsonObject jsonObject)
             {
@@ -55,7 +56,7 @@ public class SubscribeWorkflowLogger
                 return null;
             }
 
-            var rendered = jsonObject.MapFilePaths(templatePath => RenderTemplate.String(templatePath, scriptObject));
+            var rendered = jsonObject.MapFilePaths(renderWorkflowProperty.FromTemplate);
             if (createLogger.FromJsonOrDefault(rendered) is not Serilog.Core.Logger workflowLogger)
             {
                 logger.Wired.Halt.LogError("Subscribe workflow logger {logger.name} - {activity.event:l}: cannot create.", name, Wired.FromScope);
@@ -67,10 +68,11 @@ public class SubscribeWorkflowLogger
             var subscription = Disposable.Empty;
             try
             {
-                // core: A single trace can span several workflow executions.
+                // Capture the trace here. Inside the predicate, Activity.Current belongs to the event's producer.
+                var traceId = Activity.Current!.TraceId;
                 subscription =
                     observableSink
-                        .Where(e => e.ScalarEquals(filter))
+                        .Where(e => e.TraceId == traceId)
                         .Subscribe(workflowLogger.Write);
 
                 logger.Wired.Okay.LogInformation("Subscribe workflow logger {logger.name} - {activity.event:l}.", name, Wired.FromScope);

@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Aion.Data.Configs;
 using Aion.Util;
 using Aion.Util.Dotnet;
-using Aion.Util.Scriban;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 using Wiretap.Data;
@@ -25,7 +24,7 @@ public class ExecuteStep
     public async Task AsProcess
     (
         StepConfig step,
-        WorkflowRenderingContext workflowContext,
+        RenderWorkflowProperty renderWorkflowProperty,
         CancellationToken cancellationToken = default
     )
     {
@@ -58,17 +57,20 @@ public class ExecuteStep
             // note: Template variable renderings are small and fast. It does not matter that they are inside the timeout.
             try
             {
-                var context = new StepRenderingContext(workflowContext)
+                var renderStepProperty = new RenderStepProperty(renderWorkflowProperty)
                 {
                     StepIndex = step.Index,
                     StepName = step.Name,
-                    TraceId = Activity.Current?.TraceId.ToString(),
-                    SpanId = Activity.Current?.SpanId.ToString()
+                    SpanId = Activity.Current!.SpanId.ToHexString()
                 };
-                var scriptObject = context.ToScriptObject();
 
-                var fileName = RenderTemplate.String(step.FileName, scriptObject);
-                var arguments = step.Arguments.Select(arg => RenderTemplate.String(arg, scriptObject).Trim()).ToList();
+                var fileName = renderStepProperty.FromTemplate(step.FileName);
+                var arguments =
+                    step
+                        .Arguments
+                        .Select(renderStepProperty.FromTemplate)
+                        .Select(argument => argument.Trim())
+                        .ToList();
 
                 logger.Wired.Tick.LogInformation
                 (
@@ -88,9 +90,9 @@ public class ExecuteStep
                     RedirectStandardError = true,
                 };
 
-                foreach (var (name, value) in step.Environment.ToDictionary(x => x.Key, x => RenderTemplate.String(x.Value, scriptObject)))
+                foreach (var (name, value) in step.Environment)
                 {
-                    processInfo.Environment[name] = value;
+                    processInfo.Environment[name] = renderStepProperty.FromTemplate(value);
                 }
 
                 if (await startProcess.WaitForExit(processInfo, linkedCts.Token))

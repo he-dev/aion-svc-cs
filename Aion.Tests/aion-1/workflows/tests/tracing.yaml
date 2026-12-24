@@ -1,0 +1,14 @@
+enabled: false
+cron: "0 0 0 * * ?"
+logger: tracing
+steps:
+  - name: first
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--message"
+      - "{{ Trace.Id }}/{{ Trace.SpanId }}"
+  - name: second
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--message"
+      - "{{ Trace.Id }}/{{ Trace.SpanId }}"

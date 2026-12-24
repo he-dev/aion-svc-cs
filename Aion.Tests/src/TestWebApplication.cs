@@ -1,9 +1,7 @@
-﻿using System.Linq;
-using Microsoft.AspNetCore.Hosting;
+﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Quartz;
 using Wiretap.Extensions.Serilog.Core;
 
@@ -16,13 +14,9 @@ public sealed class TestWebApplication : WebApplicationFactory<Program>
     {
         builder.ConfigureTestServices(services =>
         {
-            // meta: Removes the Quartz-Hosted-Service to prevent triggers from firing during tests.
-            var quartzHostedService = services.Single
-            (d =>
-                d.ServiceType == typeof(IHostedService) &&
-                d.ImplementationType == typeof(QuartzHostedService)
-            );
-            services.Remove(quartzHostedService);
+            // Let the host initialize Quartz without firing triggers until a test explicitly starts it.
+            // https://www.quartz-scheduler.net/apidoc/4.x/api/Quartz.QuartzHostedServiceOptions.html#Quartz_QuartzHostedServiceOptions_AutoStart
+            services.PostConfigure<QuartzHostedServiceOptions>(options => options.AutoStart = false);
         });
     }
 }

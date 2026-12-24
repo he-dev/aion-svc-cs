@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using Aion.Apps.Api;
 using Aion.Apps.Daemon;
 using Aion.Core;
@@ -16,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Quartz;
+using Quartz.Diagnostics;
 using Serilog;
 using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
@@ -89,6 +91,20 @@ builder.Services.AddSingleton<SubscribeWorkflowLogger>();
 builder.Services.AddSingleton<GetDowntimes>();
 builder.Services.AddSingleton<SetDowntime>();
 builder.Services.AddSingleton<EndDowntime>();
+
+// meta: Quartz roots each firing in a new trace, but only creates the activity when someone listens.
+// Request propagation alone so Wiretap and external processes share that trace without an exporter.
+// https://www.quartz-scheduler.net/apidoc/4.x/api/Quartz.QuartzSchedulerOptions.html#Quartz_QuartzSchedulerOptions_PropagateTraceContext
+// https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.activitysamplingresult
+using var quartzListener = new ActivityListener
+{
+    ShouldListenTo = source => source.Name == QuartzInstrumentation.ActivitySourceName,
+    Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+        options.Name == OperationName.Job.Execute
+            ? ActivitySamplingResult.PropagationData
+            : ActivitySamplingResult.None
+};
+ActivitySource.AddActivityListener(quartzListener);
 
 builder.Services.AddQuartz(configure =>
 {
