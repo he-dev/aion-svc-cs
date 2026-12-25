@@ -62,7 +62,11 @@ public class InspectWorkflow
 
         Statically(workflow.Variables);
 
-        // SubscribeWorkflowLogger resolves the optional logger template once the execution context exists.
+        // Only rendering may supply an inline Serilog configuration.
+        if (workflow.Logger is not null && (workflow.Logger is not JsonValue reference || !reference.TryGetValue<string>(out _)))
+        {
+            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Logger), "must be a string reference");
+        }
 
         if (workflow.Steps.IsDefaultOrEmpty)
         {

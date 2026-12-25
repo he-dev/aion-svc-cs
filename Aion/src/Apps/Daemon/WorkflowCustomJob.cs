@@ -26,7 +26,7 @@ public class WorkflowCustomJob
         ([
             ActivityStory.Internal,
             ("job.key", context.JobDetail.Key),
-            ("workflow.mode", WorkflowMode.Custom),
+            ("job.mode", WorkflowMode.Custom),
             ("workflow.name", input.WorkflowName),
         ]);
 
@@ -37,7 +37,7 @@ public class WorkflowCustomJob
             if (await loadWorkflow.Config(input.WorkflowName) is { } config)
             {
                 config = configureWorkflow.WithSteps(config, input.WorkflowSteps);
-                await executeWorkflow.WhenEnabled(config, WorkflowMode.Custom, cancellationToken);
+                await executeWorkflow.WhenEnabled(config, cancellationToken);
                 logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             }
         }

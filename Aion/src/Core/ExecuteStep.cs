@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Diagnostics;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Data.Configs;
@@ -16,15 +15,16 @@ namespace Aion.Core;
 public class ExecuteStep
 (
     ILogger<ExecuteStep> logger,
+    RenderWorkflow renderWorkflow,
     StartProcess startProcess
 )
 {
-    /// <summary>Executes a step as a process.</summary>
+    /// <summary>Renders and executes an enabled step.</summary>
     /// <remarks>Logs <c>activity.branch</c>.</remarks>
-    public async Task AsProcess
+    public async Task WhenEnabled
     (
+        WorkflowConfig workflow,
         StepConfig step,
-        RenderWorkflowProperty renderWorkflowProperty,
         CancellationToken cancellationToken = default
     )
     {
@@ -49,52 +49,15 @@ public class ExecuteStep
             // core: Throwing it inside the try/catch so that it can be logged here.
             cancellationToken.ThrowIfCancellationRequested();
 
-            // core: Set the timeout for the process.
+            // core: The timeout includes rendering the step.
             using var timeoutCts = new CancellationTokenSource(step.Timeout);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
 
             // note: Template variable renderings are small and fast. It does not matter that they are inside the timeout.
             try
             {
-                var renderStepProperty = new RenderStepProperty(renderWorkflowProperty)
-                {
-                    StepIndex = step.Index,
-                    StepName = step.Name,
-                    SpanId = Activity.Current!.SpanId.ToHexString()
-                };
-
-                var fileName = renderStepProperty.FromTemplate(step.FileName);
-                var arguments =
-                    step
-                        .Arguments
-                        .Select(renderStepProperty.FromTemplate)
-                        .Select(argument => argument.Trim())
-                        .ToList();
-
-                logger.Wired.Tick.LogInformation
-                (
-                    "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: FileName={workflow.step.file_name}; Arguments={workflow.step.arguments}.",
-                    Wired.FromScope, Wired.FromScope, Wired.FromScope, fileName, arguments
-                );
-
-                var processInfo = new ProcessStartInfo
-                {
-                    FileName = fileName,
-                    Arguments = arguments.Join(" ").Trim(),
-                    WorkingDirectory = step.WorkingDirectory,
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    RedirectStandardInput = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                };
-
-                foreach (var (name, value) in step.Environment)
-                {
-                    processInfo.Environment[name] = renderStepProperty.FromTemplate(value);
-                }
-
-                if (await startProcess.WaitForExit(processInfo, linkedCts.Token))
+                step = renderWorkflow.Step(workflow, step);
+                if (await AsProcess(step, linkedCts.Token))
                 {
                     logger.Wired.Okay.Properties(ActivityBranch.Default).LogInformation
                     (
@@ -140,6 +103,34 @@ public class ExecuteStep
                 Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
         }
+    }
+
+    private Task<bool> AsProcess(StepConfig step, CancellationToken cancellationToken)
+    {
+        logger.Wired.Tick.LogInformation
+        (
+            "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: FileName={workflow.step.file_name}; Arguments={workflow.step.arguments}.",
+            Wired.FromScope, Wired.FromScope, Wired.FromScope, step.FileName, step.Arguments
+        );
+
+        var processInfo = new ProcessStartInfo
+        {
+            FileName = step.FileName,
+            Arguments = step.Arguments.Join(" ").Trim(),
+            WorkingDirectory = step.WorkingDirectory,
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (var (name, value) in step.Environment)
+        {
+            processInfo.Environment[name] = value;
+        }
+
+        return startProcess.WaitForExit(processInfo, cancellationToken);
     }
 
     public static class Branch

@@ -11,6 +11,9 @@ public record WorkflowConfig
     [JsonIgnore]
     public string Name { get; init; } = null!;
 
+    [JsonIgnore]
+    public WorkflowMode Mode { get; init; } = WorkflowMode.Default;
+
     public bool Enabled { get; init; }
 
     public string Cron { get; init; } = null!;
@@ -21,7 +24,8 @@ public record WorkflowConfig
         init;
     }
 
-    public string? Logger { get; init; }
+    /// <summary>Holds the logger reference before rendering and the resolved Serilog configuration afterwards.</summary>
+    public JsonNode? Logger { get; init; }
 
     [JsonConverter(typeof(ImmutableArrayOrEmptyConverter<StepConfig>))]
     public ImmutableArray<StepConfig> Steps { get; init; } = [];

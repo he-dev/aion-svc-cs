@@ -1,13 +1,9 @@
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aion.Data;
 using Aion.Data.Configs;
-using Aion.Data.Scheduler;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
@@ -17,16 +13,17 @@ namespace Aion.Core;
 public class ExecuteWorkflow
 (
     ILogger<ExecuteWorkflow> logger,
-    IOptions<SchedulerOptions> schedulerOptions,
+    RenderWorkflow renderWorkflow,
     SubscribeWorkflowLogger subscribeWorkflowLogger,
     ExecuteStep executeStep
 )
 {
-    public async Task WhenEnabled(WorkflowConfig workflow, WorkflowMode workflowMode, CancellationToken cancellationToken = default)
+    public async Task WhenEnabled(WorkflowConfig workflow, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
-        using var scope = logger.BeginScopeAbout(Code<ExecuteWorkflow>.WithCaller().Kebab, ActivityStory.Baseline, ("workflow.name", workflow.Name));
+        using var scope = logger.BeginScopeAbout(Code<ExecuteWorkflow>.WithCaller().Kebab,
+            [ActivityStory.Baseline, ("workflow.name", workflow.Name), ("workflow.mode", workflow.Mode)]);
         logger.Wired.Init.LogDebug("{activity.about:l}: {workflow.name} - {activity.event:l}", Wired.FromScope, Wired.FromScope, Wired.FromScope);
 
         if (!workflow.Enabled)
@@ -41,24 +38,17 @@ public class ExecuteWorkflow
             return;
         }
 
-        var renderWorkflowProperty = new RenderWorkflowProperty(workflow.Variables)
-        {
-            TraceId = Activity.Current!.TraceId.ToHexString(),
-            RepositoryHome = schedulerOptions.Value.Repository.Path,
-            RepositoryName = schedulerOptions.Value.Repository.Name,
-            WorkflowName = workflow.Name,
-            WorkflowMode = workflowMode
-        };
-
-        // core: The subscription must outlive both catch blocks to record cancellation and failure.
-        using var workflowLoggerSubscription = await subscribeWorkflowLogger.WhenConfigured(workflow.Logger, renderWorkflowProperty);
-
+        IDisposable? subscription = null;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            workflow = await renderWorkflow.Config(workflow);
+            subscription = subscribeWorkflowLogger.WhenConfigured(workflow.Logger);
+
             foreach (var step in workflow.Steps)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await executeStep.AsProcess(step, renderWorkflowProperty, cancellationToken);
+                await executeStep.WhenEnabled(workflow, step, cancellationToken);
             }
 
             logger.Wired.Okay.LogInformation
@@ -82,6 +72,11 @@ public class ExecuteWorkflow
                 ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
+        }
+        finally
+        {
+            // Keep the subscription alive through the terminal event, including cancellation and failure.
+            subscription?.Dispose();
         }
     }
 }

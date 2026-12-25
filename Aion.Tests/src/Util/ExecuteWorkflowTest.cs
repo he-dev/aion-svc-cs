@@ -28,7 +28,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
 
         var workflowPath = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/variables")).Single();
         var workflow = await loadWorkflow.Config(workflowPath);
-        await executeWorkflow.WhenEnabled(workflow!, WorkflowMode.Default);
+        await executeWorkflow.WhenEnabled(workflow!);
 
         var stepLogs = logs.WhereLogger<ExecuteStep>();
         var toast = stepLogs.Single(e => e.ScalarExists("workflow.step.file_name"));
@@ -65,7 +65,7 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
         // core: Parse the expected results for the testCase.
         var expected = testCase.Select(ExpectedStepResult.Parse).ToList();
 
-        await executeWorkflow.WhenEnabled(workflow, WorkflowMode.Default);
+        await executeWorkflow.WhenEnabled(workflow);
 
         // core: Assert it's executing in the default-mode.
         logEvents

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Aion.Data;
 using Aion.Data.Configs;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
@@ -55,6 +56,7 @@ public class ConfigureWorkflow
 
         return workflow with
         {
+            Mode = WorkflowMode.Custom,
             Enabled = true,
             Steps = [.. matching]
         };
