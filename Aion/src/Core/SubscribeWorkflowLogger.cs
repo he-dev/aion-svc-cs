@@ -1,9 +1,7 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Aion.Data;
@@ -68,11 +66,9 @@ public class SubscribeWorkflowLogger
             var subscription = Disposable.Empty;
             try
             {
-                // Capture the trace here. Inside the predicate, Activity.Current belongs to the event's producer.
-                var traceId = Activity.Current!.TraceId;
                 subscription =
                     observableSink
-                        .Where(e => e.TraceId == traceId)
+                        .ForCurrentTrace()
                         .Subscribe(workflowLogger.Write);
 
                 logger.Wired.Okay.LogInformation("Subscribe workflow logger {logger.name} - {activity.event:l}.", name, Wired.FromScope);

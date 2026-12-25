@@ -1,13 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using System.Collections.Immutable;
+using System.Text.Json.Nodes;
 using Aion.Data;
+using Aion.Util.Json;
 using Aion.Util.Scriban;
 using Scriban.Runtime;
 
 namespace Aion.Core;
 
-public sealed class RenderWorkflowProperty(IReadOnlyDictionary<string, string> variables) : IEnumerable<TemplateVariable>
+public sealed class RenderWorkflowProperty(ImmutableDictionary<string, JsonValue> variables) : IEnumerable<TemplateVariable>
 {
     /// <summary>Identifies the Quartz firing across the workflow and its external processes.</summary>
     public required string TraceId { get; init; }
@@ -17,7 +19,7 @@ public sealed class RenderWorkflowProperty(IReadOnlyDictionary<string, string> v
     public required string WorkflowName { get; init; }
     public required WorkflowMode WorkflowMode { get; init; }
 
-    public IReadOnlyDictionary<string, string> WorkflowVariables
+    public ImmutableDictionary<string, JsonValue> WorkflowVariables
     {
         get
         {
@@ -28,10 +30,13 @@ public sealed class RenderWorkflowProperty(IReadOnlyDictionary<string, string> v
 
             // note: Using only constants keeps rendering independent of declaration order.
             var scriptObject = Constant().ToScriptObject();
-            return field = variables.ToDictionary
+            return field = variables.ToImmutableDictionary
             (
                 variable => variable.Key,
-                variable => RenderTemplate.String(variable.Value, scriptObject)
+                variable => variable.Value.TryGetValue<string>(out var template)
+                    ? JsonValue.Create(RenderTemplate.String(template, scriptObject))!
+                    : variable.Value,
+                variables.KeyComparer
             );
         }
     }
@@ -59,9 +64,9 @@ public sealed class RenderWorkflowProperty(IReadOnlyDictionary<string, string> v
             yield return variable;
         }
 
-        foreach (var (name, value) in WorkflowVariables)
+        foreach (var (name, jsonValue) in WorkflowVariables)
         {
-            yield return TemplateVariable.Workflow(name, value);
+            yield return TemplateVariable.Workflow(name, jsonValue.ToNative());
         }
     }
 

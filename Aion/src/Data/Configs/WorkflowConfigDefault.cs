@@ -1,7 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Aion.Util.Dotnet;
+using System.Collections.Immutable;
+using System.Text.Json.Nodes;
 
 namespace Aion.Data.Configs;
 
@@ -10,22 +9,25 @@ public record WorkflowConfigDefault
 {
     public static string FileName => ".default";
 
-    public Dictionary<string, string> Variables { get; init; } = new();
+    public ImmutableDictionary<string, JsonValue> Variables
+    {
+        get => field ?? ImmutableDictionary<string, JsonValue>.Empty;
+        init;
+    }
 
     public string? Logger { get; init; }
 
-    public static WorkflowConfigDefault Empty { get; } = new();
+    // Keep distinct spellings visible during inspection. Only inheritance is case-insensitive.
+    public static WorkflowConfigDefault Empty { get; } = new()
+    {
+        Variables = ImmutableDictionary.Create<string, JsonValue>(StringComparer.OrdinalIgnoreCase)
+    };
 
     public static WorkflowConfigDefault operator +(WorkflowConfigDefault left, WorkflowConfigDefault right)
     {
         return new WorkflowConfigDefault
         {
-            Variables =
-                left
-                    .Variables
-                    .Concat(right.Variables)
-                    .LastValueWins(StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(StringComparer.OrdinalIgnoreCase),
+            Variables = left.Variables.SetItems(right.Variables),
             Logger = right.Logger ?? left.Logger
         };
     }

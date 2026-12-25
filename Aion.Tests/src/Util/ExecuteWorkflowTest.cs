@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using Aion.Core;
@@ -88,10 +89,10 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
     {
         yield return new(["okay"]);
         yield return new(["okay", "okay", "okay"]);
-        yield return new(["skip", "okay, long", "okay"]);
+        yield return new(["skip", "long, okay", "okay"]);
         yield return new(["skip", "okay", "skip"]);
         yield return new(["fail", "long, time", "okay"]);
-        yield return new(["okay, long, time", "skip", "fail", "okay"]);
+        yield return new(["long, time", "skip", "fail", "okay"]);
     }
 }
 
@@ -120,6 +121,8 @@ public static class StepConfigTest
 
 public record ExpectedStepResult
 {
+    public ImmutableArray<LogEventProperty> Event { get; init; } = ActivityEvent.Fail;
+
     public ActivityBranch Branch { get; init; } = ActivityBranch.Default;
 
     public TimeSpan Duration { get; init; } = TimeSpan.Zero;

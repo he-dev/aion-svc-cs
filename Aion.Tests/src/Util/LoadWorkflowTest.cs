@@ -20,10 +20,9 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         var workflowPath = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-cmd")).Single();
-        var workflowDefault = await loadWorkflow.ConfigDefault(workflowPath);
-        Assert.NotNull(workflowDefault);
-        Assert.Equal("one", workflowDefault.Variables["one"]);
-        Assert.Equal("two", workflowDefault.Variables["two"]);
+        var workflowDefault = Assert.NotNull(await loadWorkflow.ConfigDefault(workflowPath));
+        Assert.Equal("one", workflowDefault.Variables["one"].GetValue<string>());
+        Assert.Equal("two", workflowDefault.Variables["two"].GetValue<string>());
         Assert.Equal("file-28-days", workflowDefault.Logger);
     }
 
@@ -35,12 +34,12 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
 
         var workflow = Assert.NotNull(await loadWorkflow.Config("inheritance/parent/child/inherited"));
 
-        Assert.Equal("one", workflow.Variables["one"]);
-        Assert.Equal("inheritance", workflow.Variables["FromInheritance"]);
-        Assert.Equal("parent", workflow.Variables["FromParent"]);
-        Assert.Equal("child", workflow.Variables["FromChild"]);
+        Assert.Equal("one", workflow.Variables["one"].GetValue<string>());
+        Assert.Equal("inheritance", workflow.Variables["FromInheritance"].GetValue<string>());
+        Assert.Equal("parent", workflow.Variables["FromParent"].GetValue<string>());
+        Assert.Equal("child", workflow.Variables["FromChild"].GetValue<string>());
 
-        Assert.Equal("child", workflow.Variables["Winner"]);
+        Assert.Equal("child", workflow.Variables["Winner"].GetValue<string>());
         Assert.Equal("inheritance-child", workflow.Logger);
     }
 
@@ -52,8 +51,8 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
 
         var workflow = Assert.NotNull(await loadWorkflow.Config("inheritance/parent/child/overridden"));
 
-        Assert.Equal("workflow", workflow.Variables["Winner"]);
+        Assert.Equal("workflow", workflow.Variables["Winner"].GetValue<string>());
         Assert.Equal("file-28-days", workflow.Logger);
-        Assert.Equal("child", workflow.Variables["FromChild"]);
+        Assert.Equal("child", workflow.Variables["FromChild"].GetValue<string>());
     }
 }

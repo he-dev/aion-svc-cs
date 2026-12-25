@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
+using YamlDotNet.Serialization;
 
 namespace Aion.Core;
 
@@ -17,6 +18,15 @@ public class LoadFile
     ILogger<LoadFile> logger
 )
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        PropertyNameCaseInsensitive = true,
+        AllowTrailingCommas = true,
+        AllowDuplicateProperties = false,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     public async Task<T?> FromOrDefault<T>(string path) where T : class
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -75,16 +85,7 @@ public class LoadFile
         try
         {
             await using var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return await JsonSerializer.DeserializeAsync<T>(fileStream, new JsonSerializerOptions
-            {
-                ReadCommentHandling = JsonCommentHandling.Skip,
-                PropertyNameCaseInsensitive = true,
-                AllowTrailingCommas = true,
-                Converters =
-                {
-                    new JsonStringEnumConverter()
-                }
-            });
+            return await JsonSerializer.DeserializeAsync<T>(fileStream, JsonOptions);
         }
         catch (Exception e)
         {
@@ -114,13 +115,20 @@ public class LoadFile
         try
         {
             var contents = await File.ReadAllTextAsync(path);
-            var deserializer =
-                new YamlDotNet
-                        .Serialization
-                        .DeserializerBuilder()
-                    .WithCaseInsensitivePropertyMatching()
-                    .Build();
-            return deserializer.Deserialize<T>(contents);
+
+            // Both formats use the same JSON binding rules. Infer unquoted scalars so booleans and numbers retain their types.
+            // https://github.com/YamlDotNet/YamlDotNet/wiki/Samples.ConvertYamlToJson
+            var deserializer = new DeserializerBuilder()
+                .WithDuplicateKeyChecking()
+                .WithAttemptingUnquotedStringTypeDeserialization()
+                .Build();
+            var serializer = new SerializerBuilder()
+                .JsonCompatible()
+                .Build();
+
+            var document = deserializer.Deserialize<object>(contents);
+            var json = serializer.Serialize(document);
+            return JsonSerializer.Deserialize<T>(json, JsonOptions);
         }
         catch (Exception e)
         {

@@ -1,14 +1,13 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using YamlDotNet.Serialization;
+using Aion.Util.Json;
 
 namespace Aion.Data.Configs;
 
-// note: This class is deserialized from JSON, or YAML.
 public record WorkflowConfig
 {
-    [YamlIgnore]
     [JsonIgnore]
     public string Name { get; init; } = null!;
 
@@ -16,11 +15,16 @@ public record WorkflowConfig
 
     public string Cron { get; init; } = null!;
 
-    public Dictionary<string, string> Variables { get; init; } = new();
+    public ImmutableDictionary<string, JsonValue> Variables
+    {
+        get => field ?? ImmutableDictionary<string, JsonValue>.Empty;
+        init;
+    }
 
     public string? Logger { get; init; }
 
-    public List<StepConfig> Steps { get; init; } = [];
+    [JsonConverter(typeof(ImmutableArrayOrEmptyConverter<StepConfig>))]
+    public ImmutableArray<StepConfig> Steps { get; init; } = [];
 }
 
 public record StepConfig
@@ -33,9 +37,10 @@ public record StepConfig
 
     public string FileName { get; init; } = null!;
 
-    public List<string> Arguments { get; init; } = [];
+    [JsonConverter(typeof(ImmutableArrayOrEmptyConverter<string>))]
+    public ImmutableArray<string> Arguments { get; init; } = [];
 
-    public Dictionary<string, string> Environment { get; init; } = new();
+    public ImmutableDictionary<string, string> Environment { get; init; } = ImmutableDictionary<string, string>.Empty;
 
     public string? WorkingDirectory { get; init; }
 

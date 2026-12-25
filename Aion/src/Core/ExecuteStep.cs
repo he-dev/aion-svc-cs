@@ -34,8 +34,7 @@ public class ExecuteStep
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
         ]);
-        logger.Wired.Init
-            .LogDebug("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+        logger.Wired.Init.LogDebug("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
 
         if (!step.Enabled)
         {

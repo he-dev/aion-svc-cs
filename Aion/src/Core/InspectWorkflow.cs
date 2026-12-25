@@ -1,10 +1,12 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Text.Json.Nodes;
 using Aion.Data.Configs;
 using Aion.Util;
+using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Serilog.Events;
@@ -31,12 +33,16 @@ public class InspectWorkflow
     /// Logs validation results as errors by using <c>workflow.property.name</c> and <c>workflow.property.issue</c>.
     /// </remarks>
     /// <param name="workflow">The workflow configuration to validate.</param>
-    /// <returns><see langword="true"/> if validation logs no errors.</returns>
+    /// <returns>The number of issues found in this file.</returns>
     public int Statically(WorkflowConfig workflow)
     {
         var logEvents = new LogEventBuffer();
-        using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Error).Subscribe(logEvents);
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name",  workflow.Name)]);
+        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name", workflow.Name)]);
+        using var unsubscribe =
+            observableSink
+                .ForCurrentTrace()
+                .Where(e => e.Level >= LogEventLevel.Error)
+                .Subscribe(logEvents);
 
         if (string.IsNullOrWhiteSpace(workflow.Cron))
         {
@@ -54,17 +60,11 @@ public class InspectWorkflow
             }
         }
 
-        foreach (var (key, value) in workflow.Variables ?? new Dictionary<string, string?>())
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is null or empty");
-            }
-        }
+        Statically(workflow.Variables);
 
         // SubscribeWorkflowLogger resolves the optional logger template once the execution context exists.
 
-        if (workflow.Steps is null || workflow.Steps.Count == 0)
+        if (workflow.Steps.IsDefaultOrEmpty)
         {
             logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps), "is null or empty");
         }
@@ -134,28 +134,47 @@ public class InspectWorkflow
     /// Logs validation results as errors by using <c>workflow.property.name</c> and <c>workflow.property.issue</c>.
     /// </remarks>
     /// <param name="workflow">The workflow configuration to validate.</param>
-    /// <returns><see langword="true"/> if validation logs no errors.</returns>
+    /// <returns>The number of issues found in this file.</returns>
     public int Statically(WorkflowConfigDefault workflow)
     {
         var logEvents = new LogEventBuffer();
-        using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Error).Subscribe(logEvents);
         using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
+        using var unsubscribe = observableSink
+            .ForCurrentTrace()
+            .Where(e => e.Level >= LogEventLevel.Error)
+            .Subscribe(logEvents);
 
-        var workflowProperty = new SelectProperty<WorkflowConfigDefault>();
+        Statically(workflow.Variables);
+        logger.Wired.Okay.LogInformation("Workflow defaults violate {workflow.issue_count} rule(s).", logEvents.Count);
+        return logEvents.Count;
+    }
 
-        if (workflow.Variables is not null)
+    private void Statically(ImmutableDictionary<string, JsonValue> variables)
+    {
+        // Only declarations within the same file compete for a template variable.
+        foreach (var names in variables.Keys.GroupBy(name => name, StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var (key, value) in workflow.Variables)
+            if (names.Count() > 1)
             {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", workflowProperty.Path(x => x.Variables[key]), "is null or empty");
-                }
+                logger.Wired.Tick.LogError
+                (
+                    "{workflow.property.name}: {workflow.property.issue} {workflow.variable.names}",
+                    nameof(WorkflowConfig.Variables), "conflicting variable names", names.ToArray()
+                );
             }
         }
 
-        // core: Workflow.Logger being a string-template, is statically not inspectable.
+        foreach (var (key, jsonValue) in variables)
+        {
+            if (key.Equals("Name", StringComparison.OrdinalIgnoreCase) || key.Equals("Mode", StringComparison.OrdinalIgnoreCase))
+            {
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is reserved");
+            }
 
-        return logEvents.Count;
+            if (jsonValue is null || jsonValue.TryGetValue<string>(out var text) && string.IsNullOrWhiteSpace(text))
+            {
+                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is null or empty");
+            }
+        }
     }
 }
