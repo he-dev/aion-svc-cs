@@ -1,6 +1,5 @@
 using System;
 using System.Reactive.Disposables;
-using System.Text.Json.Nodes;
 using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
@@ -19,13 +18,8 @@ public class SubscribeWorkflowLogger
 {
     /// <summary>Subscribes the configured logger to events from the current trace until disposed.</summary>
     /// <remarks>Keep the subscription alive through the workflow's terminal event.</remarks>
-    public IDisposable? WhenConfigured(JsonNode? configuration)
+    public IDisposable? WhenConfigured(string? configuration)
     {
-        if (configuration is not null and not JsonObject)
-        {
-            throw new ArgumentException("Expected a resolved Serilog configuration.", nameof(configuration));
-        }
-
         using var scope = logger.BeginScopeAbout(Code<SubscribeWorkflowLogger>.WithCaller().Kebab, ActivityStory.Internal);
         if (configuration is null)
         {
@@ -35,7 +29,7 @@ public class SubscribeWorkflowLogger
 
         try
         {
-            if (createLogger.FromJsonOrDefault(configuration.AsObject()) is not Serilog.Core.Logger workflowLogger)
+            if (createLogger.FromJsonOrDefault(configuration) is not Serilog.Core.Logger workflowLogger)
             {
                 logger.Wired.Halt.LogError("Subscribe workflow logger - {activity.event:l}: cannot create.", Wired.FromScope);
                 return null;

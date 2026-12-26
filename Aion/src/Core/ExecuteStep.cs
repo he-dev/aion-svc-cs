@@ -95,6 +95,14 @@ public class ExecuteStep
             // core: Let the workflow handle the cancellation.
             throw;
         }
+        catch (RenderTemplateException)
+        {
+            logger.Wired.Halt.LogError
+            (
+                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: template rendering failed.",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope
+            );
+        }
         catch (Exception ex)
         {
             logger.Wired.Fail.Properties(ActivityBranch.Default).LogError

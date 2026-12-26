@@ -42,8 +42,8 @@ public class ExecuteWorkflow
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            workflow = await renderWorkflow.Config(workflow);
-            subscription = subscribeWorkflowLogger.WhenConfigured(workflow.Logger);
+            var loggerConfiguration = await renderWorkflow.LoggerConfiguration(workflow);
+            subscription = subscribeWorkflowLogger.WhenConfigured(loggerConfiguration);
 
             foreach (var step in workflow.Steps)
             {

@@ -1,4 +1,5 @@
 ﻿using System;
+using Aion.Core;
 using Scriban;
 using Scriban.Parsing;
 using Scriban.Runtime;
@@ -16,10 +17,10 @@ public class EnvironmentScriptObject : ScriptObject
 
         if (temp is null)
         {
-            throw new ScriptRuntimeException(span, $"Environment variable '{member}' not defined.");
+            throw new TemplatePropertyNotFoundException($"Environment.{member}", span);
         }
 
-        if (string.IsNullOrEmpty(temp))
+        if (temp.Length == 0)
         {
             throw new ScriptRuntimeException(span, $"Environment variable '{member}' is empty.");
         }

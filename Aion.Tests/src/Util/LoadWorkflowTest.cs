@@ -40,7 +40,7 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
         Assert.Equal("child", workflow.Variables["FromChild"].GetValue<string>());
 
         Assert.Equal("child", workflow.Variables["Winner"].GetValue<string>());
-        Assert.Equal("inheritance-child", workflow.Logger?.GetValue<string>());
+        Assert.Equal("inheritance-child", workflow.Logger);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
         var workflow = Assert.NotNull(await loadWorkflow.Config("inheritance/parent/child/overridden"));
 
         Assert.Equal("workflow", workflow.Variables["Winner"].GetValue<string>());
-        Assert.Equal("file-28-days", workflow.Logger?.GetValue<string>());
+        Assert.Equal("file-28-days", workflow.Logger);
         Assert.Equal("child", workflow.Variables["FromChild"].GetValue<string>());
     }
 }
