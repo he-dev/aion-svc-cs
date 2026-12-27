@@ -24,7 +24,7 @@ public class RenderWorkflow
     /// <summary>Resolves the optional logger reference and renders its configuration for this execution.</summary>
     public async Task<string?> LoggerConfiguration(WorkflowConfig workflow)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<RenderWorkflow>(), [ActivityStory.Internal]);
         if (workflow.Logger is null)
         {
             logger.Wired.Veto.LogDebug("Render workflow logger - {activity.event:l}: no logger configured.", Wired.FromScope);

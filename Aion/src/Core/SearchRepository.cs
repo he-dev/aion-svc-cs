@@ -26,7 +26,7 @@ public class SearchRepository
     /// <summary>Returns unambiguous workflows matching the pattern, excluding inherited defaults.</summary>
     public IImmutableList<RepositoryFilePath> ForWorkflows(WorkflowPattern pattern)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.pattern", pattern.Value)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<SearchRepository>(), [ActivityStory.Baseline, ("workflow.pattern", pattern.Value)]);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. Expand(pattern.Value)]);
@@ -87,7 +87,7 @@ public class SearchRepository
                 .Select(ancestor => ancestor.Join(WorkflowConfigDefault.FileName))
                 .ToImmutableArray();
 
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.pattern", patterns[0].Value)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<SearchRepository>(), [ActivityStory.Baseline, ("workflow.pattern", patterns[0].Value)]);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. patterns.SelectMany(pattern => Expand(pattern))]);

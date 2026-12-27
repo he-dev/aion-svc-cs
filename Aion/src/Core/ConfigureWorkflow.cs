@@ -17,7 +17,7 @@ public class ConfigureWorkflow
 {
     public WorkflowConfig WithSteps(WorkflowConfig workflow, IReadOnlyList<string> stepNames)
     {
-        using var about = logger.BeginScopeAbout(Code<ConfigureWorkflow>.WithCaller().Kebab, ActivityStory.Baseline, ("workflow.name", workflow.Name));
+        using var about = logger.BeginScopeAbout(Code.CallerOf<ConfigureWorkflow>(), ActivityStory.Baseline, ("workflow.name", workflow.Name));
 
         if (stepNames is { Count: 0 })
         {

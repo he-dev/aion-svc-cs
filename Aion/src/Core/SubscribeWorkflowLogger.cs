@@ -20,7 +20,7 @@ public class SubscribeWorkflowLogger
     /// <remarks>Keep the subscription alive through the workflow's terminal event.</remarks>
     public IDisposable? WhenConfigured(string? configuration)
     {
-        using var scope = logger.BeginScopeAbout(Code<SubscribeWorkflowLogger>.WithCaller().Kebab, ActivityStory.Internal);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<SubscribeWorkflowLogger>(), ActivityStory.Internal);
         if (configuration is null)
         {
             logger.Wired.Veto.LogDebug("Subscribe workflow logger - {activity.event:l}: no logger configured.", Wired.FromScope);

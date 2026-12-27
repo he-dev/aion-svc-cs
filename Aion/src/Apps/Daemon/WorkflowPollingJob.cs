@@ -19,7 +19,7 @@ internal class WorkflowPollingJob
 {
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("job.key", context.JobDetail.Key),]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<WorkflowPollingJob>(), [ActivityStory.Internal, ("job.key", context.JobDetail.Key),]);
         logger.Wired.Init.LogDebug("Execute job {job.key} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
 
         try

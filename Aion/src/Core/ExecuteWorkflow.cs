@@ -22,28 +22,33 @@ public class ExecuteWorkflow
     {
         ArgumentNullException.ThrowIfNull(workflow);
 
-        using var scope = logger.BeginScopeAbout(Code<ExecuteWorkflow>.WithCaller().Kebab,
-            [ActivityStory.Baseline, ("workflow.name", workflow.Name), ("workflow.mode", workflow.Mode)]);
-        logger.Wired.Init.LogDebug("{activity.about:l}: {workflow.name} - {activity.event:l}", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+        using var scope = logger.BeginScopeAbout
+        (
+            Code.CallerOf<ExecuteWorkflow>(),
+            ActivityStory.Baseline,
+            ("workflow.name", workflow.Name),
+            ("workflow.mode", workflow.Mode)
+        );
+        logger.Wired.Init.LogDebug("Execute workflow {workflow.name} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
 
         if (!workflow.Enabled)
         {
-            logger.Wired.Veto.LogError("Execute workflow {workflow.name} - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope);
+            logger.Wired.VetoWith(Toast.WhenDisabled).LogError("Execute workflow {workflow.name} - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope);
             return;
         }
 
         if (!workflow.Steps.Any(s => s.Enabled))
         {
-            logger.Wired.Veto.LogError("Execute workflow {workflow.name} - {activity.event:l}: no steps to execute.", Wired.FromScope, Wired.FromScope);
+            logger.Wired.VetoWith(Toast.WhenEmpty).LogError("Execute workflow {workflow.name} - {activity.event:l}: no steps to execute.", Wired.FromScope, Wired.FromScope);
             return;
         }
 
-        IDisposable? subscription = null;
+        var workflowLoggerSubscription = default(IDisposable);
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
             var loggerConfiguration = await renderWorkflow.LoggerConfiguration(workflow);
-            subscription = subscribeWorkflowLogger.WhenConfigured(loggerConfiguration);
+            workflowLoggerSubscription = subscribeWorkflowLogger.WhenConfigured(loggerConfiguration);
 
             foreach (var step in workflow.Steps)
             {
@@ -51,32 +56,26 @@ public class ExecuteWorkflow
                 await executeStep.WhenEnabled(workflow, step, cancellationToken);
             }
 
-            logger.Wired.Okay.LogInformation
-            (
-                "Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms.",
-                Wired.FromScope, Wired.FromScope, Wired.FromScope
-            );
+            logger.Wired.Okay.LogInformation("Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (OperationCanceledException)
         {
-            logger.Wired.Halt.LogInformation
-            (
-                "Execute workflow {workflow.name} - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.",
-                Wired.FromScope, Wired.FromScope, Wired.FromScope
-            );
+            logger.Wired.Halt.LogInformation("Execute workflow {workflow.name} - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.LogInformation
-            (
-                ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms.",
-                Wired.FromScope, Wired.FromScope, Wired.FromScope
-            );
+            logger.Wired.Fail.LogInformation(ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         finally
         {
-            // Keep the subscription alive through the terminal event, including cancellation and failure.
-            subscription?.Dispose();
+            // core: Keep the subscription alive through the terminal event, including cancellation and failure.
+            workflowLoggerSubscription?.Dispose();
         }
+    }
+
+    public static class Toast
+    {
+        public static ActivityToast WhenEmpty { get; } = ActivityToast.FromCaller();
+        public static ActivityToast WhenDisabled { get; } = ActivityToast.FromCaller();
     }
 }

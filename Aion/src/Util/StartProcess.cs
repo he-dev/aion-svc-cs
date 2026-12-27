@@ -25,7 +25,7 @@ public class StartProcess(ILogger<StartProcess> logger)
     /// <returns></returns>
     public async Task<bool> WaitForExit(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
-        using var scope = logger.BeginScopeAboutCaller([
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<StartProcess>(), [
             ActivityStory.Internal,
             ("process.file_name", startInfo.FileName),
             ("process.arguments", startInfo.Arguments),

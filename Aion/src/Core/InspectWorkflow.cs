@@ -37,7 +37,7 @@ public class InspectWorkflow
     public int Statically(WorkflowConfig workflow)
     {
         var logEvents = new LogEventBuffer();
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name", workflow.Name)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<InspectWorkflow>(), [ActivityStory.Baseline, ("workflow.name", workflow.Name)]);
         using var unsubscribe =
             observableSink
                 .ForCurrentTrace()
@@ -88,7 +88,7 @@ public class InspectWorkflow
 
     private void Statically(StepConfig step, int index)
     {
-        using var about = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
+        using var about = logger.BeginScopeAbout(Code.CallerOf<InspectWorkflow>(), [ActivityStory.Baseline]);
 
         if (step.Name is not null && string.IsNullOrWhiteSpace(step.Name))
         {
@@ -136,14 +136,15 @@ public class InspectWorkflow
     public int Statically(WorkflowConfigDefault workflow)
     {
         var logEvents = new LogEventBuffer();
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline]);
-        using var unsubscribe = observableSink
-            .ForCurrentTrace()
-            .Where(e => e.Level >= LogEventLevel.Error)
-            .Subscribe(logEvents);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<InspectWorkflow>(), [ActivityStory.Baseline]);
+        using var unsubscribe =
+            observableSink
+                .ForCurrentTrace()
+                .Where(e => e.Level >= LogEventLevel.Error)
+                .Subscribe(logEvents);
 
         Statically(workflow.Variables);
-        logger.Wired.Okay.LogInformation("Workflow defaults violate {workflow.issue_count} rule(s).", logEvents.Count);
+
         return logEvents.Count;
     }
 
@@ -157,7 +158,7 @@ public class InspectWorkflow
                 logger.Wired.Tick.LogError
                 (
                     "{workflow.property.name}: {workflow.property.issue} {workflow.variable.names}",
-                    nameof(WorkflowConfig.Variables), "conflicting variable names", names.ToArray()
+                    WorkflowProperty.Path(x => x.Variables), "conflicting variable names", names.ToArray()
                 );
             }
         }

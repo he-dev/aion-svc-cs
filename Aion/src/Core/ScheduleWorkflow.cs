@@ -73,7 +73,7 @@ public class ScheduleWorkflow
 
     private async Task Default<TJob>(WorkflowConfig workflow) where TJob : IJob<WorkflowDefaultInput>
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name", workflow.Name)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<ScheduleWorkflow>(), [ActivityStory.Baseline, ("workflow.name", workflow.Name)]);
 
         var scheduler = await schedulerFactory.GetScheduler();
         var cronTrigger =
@@ -163,7 +163,7 @@ public class ScheduleWorkflow
 
     private async Task Custom<TJob>(WorkflowConfig workflow, ITrigger trigger) where TJob : IJob<WorkflowCustomInput>
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Baseline, ("workflow.name", workflow.Name),]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<ScheduleWorkflow>(), [ActivityStory.Baseline, ("workflow.name", workflow.Name),]);
 
         var scheduler = await schedulerFactory.GetScheduler();
         if (await scheduler.GetTrigger(trigger.Key) is not null)
@@ -200,7 +200,7 @@ public class ScheduleWorkflow
     {
         var triggerKey = TriggerKey(mode, workflowName);
 
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal, ("workflow.trigger.key", triggerKey)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<ScheduleWorkflow>(), [ActivityStory.Internal, ("workflow.trigger.key", triggerKey)]);
 
         try
         {

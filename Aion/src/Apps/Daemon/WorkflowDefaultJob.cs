@@ -23,8 +23,8 @@ public class WorkflowDefaultJob
 {
     public async ValueTask Execute(IJobExecutionContext context, WorkflowDefaultInput input, CancellationToken cancellationToken = default)
     {
-        using var scope = logger.BeginScopeAboutCaller
-        ([
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<WorkflowDefaultJob>(),
+        [
             ActivityStory.Internal,
             ("job.key", context.JobDetail.Key),
             ("job.mode", WorkflowMode.Default),

@@ -22,7 +22,7 @@ public class RenderTemplate(ILogger<RenderTemplate> logger)
     /// <summary>Renders nested expressions using a fresh evaluation context for each input template.</summary>
     public string String(string template, IRenderingModel? model = null)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<RenderTemplate>(), [ActivityStory.Internal]);
         var pass = 1;
         try
         {

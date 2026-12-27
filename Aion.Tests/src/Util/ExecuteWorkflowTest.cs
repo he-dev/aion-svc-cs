@@ -78,11 +78,11 @@ public class ExecuteWorkflowTest(TestWebApplication testApp) : IClassFixture<Tes
             logEvents
                 .WhereLogger<ExecuteStep>()
                 .WhereProperty(ActivityStatus.Ended)
-                .Select(e => e.Scalar<string>(ActivityBranch.Name))
+                .Select(e => e.ScalarOrDefault<string>(ActivityToast.Name))
                 .ToList();
 
         // core: Compare the results.
-        Assert.Equal(expected.Select(x => x.Branch.Value), stepBranches);
+        Assert.Equal(expected.Select(x => x.Toast?.Value), stepBranches);
     }
 
     public static IEnumerable<TheoryDataRow<string[]>> TestData()
@@ -123,7 +123,7 @@ public record ExpectedStepResult
 {
     public ImmutableArray<LogEventProperty> Event { get; init; } = ActivityEvent.Fail;
 
-    public ActivityBranch Branch { get; init; } = ActivityBranch.Default;
+    public ActivityToast? Toast { get; init; }
 
     public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
@@ -131,11 +131,11 @@ public record ExpectedStepResult
     {
         return options.Split(',').Aggregate(new ExpectedStepResult(), (current, option) => option.Trim() switch
         {
-            "skip" => current with { Branch = ExecuteStep.Branch.WhenDisabled },
-            "okay" => current with { Branch = ActivityBranch.Default },
-            "fail" => current with { Branch = ActivityBranch.Default },
-            "long" => current with { Branch = ActivityBranch.Default, Duration = TimeSpan.FromSeconds(3) },
-            "time" => current with { Branch = ExecuteStep.Branch.WhenTimeout, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
+            "skip" => current with { Toast = ExecuteStep.Toast.WhenDisabled },
+            "okay" => current with { Toast = null },
+            "fail" => current with { Toast = null },
+            "long" => current with { Toast = null, Duration = TimeSpan.FromSeconds(3) },
+            "time" => current with { Toast = ExecuteStep.Toast.WhenTimeout, Duration = Shorter(current.Duration, TimeSpan.FromSeconds(1)) },
             _ => current
         });
     }

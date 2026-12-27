@@ -22,8 +22,8 @@ public class WorkflowCustomJob
 {
     public async ValueTask Execute(IJobExecutionContext context, WorkflowCustomInput input, CancellationToken cancellationToken = default)
     {
-        using var scope = logger.BeginScopeAboutCaller
-        ([
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<WorkflowCustomJob>(),
+        [
             ActivityStory.Internal,
             ("job.key", context.JobDetail.Key),
             ("job.mode", WorkflowMode.Custom),

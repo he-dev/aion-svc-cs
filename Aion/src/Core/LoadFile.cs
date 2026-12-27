@@ -31,7 +31,7 @@ public class LoadFile
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        using var scope = logger.BeginScopeAboutCaller();
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<LoadFile>());
         try
         {
             if (!Path.IsPathFullyQualified(path))

@@ -28,17 +28,18 @@ public class ExecuteStep
         CancellationToken cancellationToken = default
     )
     {
-        using var scope = logger.BeginScopeAboutCaller
-        ([
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<ExecuteStep>(),
+        [
             ActivityStory.Baseline,
             ("workflow.step.index", step.Index),
             ("workflow.step.name", step.Name),
         ]);
-        logger.Wired.Init.LogDebug("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+        logger.Wired.Init
+            .LogDebug("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
 
         if (!step.Enabled)
         {
-            logger.Wired.Veto.Properties(Branch.WhenDisabled)
+            logger.Wired.VetoWith(Toast.WhenDisabled)
                 .LogInformation("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
 
             return;
@@ -59,7 +60,7 @@ public class ExecuteStep
                 step = renderWorkflow.Step(workflow, step);
                 if (await AsProcess(step, linkedCts.Token))
                 {
-                    logger.Wired.Okay.Properties(ActivityBranch.Default).LogInformation
+                    logger.Wired.Okay.LogInformation
                     (
                         "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: in {activity.duration_ms:N0} ms.",
                         Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -67,7 +68,7 @@ public class ExecuteStep
                 }
                 else
                 {
-                    logger.Wired.Fail.Properties(ActivityBranch.Default).LogError
+                    logger.Wired.Fail.LogError
                     (
                         "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: after {activity.duration_ms:N0} ms.",
                         Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -77,7 +78,7 @@ public class ExecuteStep
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                logger.Wired.Halt.Properties(Branch.WhenTimeout).LogError
+                logger.Wired.HaltWith(Toast.WhenTimeout).LogError
                 (
                     "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: timeout after {activity.duration_ms:N0} ms.",
                     Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -86,7 +87,7 @@ public class ExecuteStep
         }
         catch (OperationCanceledException)
         {
-            logger.Wired.Halt.Properties(Branch.WhenCancelled).LogError
+            logger.Wired.HaltWith(Toast.WhenCancelled).LogError
             (
                 "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -97,15 +98,15 @@ public class ExecuteStep
         }
         catch (RenderTemplateException)
         {
-            logger.Wired.Halt.LogError
+            logger.Wired.Fail.LogError
             (
-                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: template rendering failed.",
+                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: cannot render template.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.Properties(ActivityBranch.Default).LogError
+            logger.Wired.Fail.LogError
             (
                 ex, "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: crash after {activity.duration_ms:N0} ms.",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
@@ -141,10 +142,10 @@ public class ExecuteStep
         return startProcess.WaitForExit(processInfo, cancellationToken);
     }
 
-    public static class Branch
+    public static class Toast
     {
-        public static ActivityBranch WhenDisabled { get; } = new(nameof(WhenDisabled));
-        public static ActivityBranch WhenCancelled { get; } = new(nameof(WhenCancelled));
-        public static ActivityBranch WhenTimeout { get; } = new(nameof(WhenTimeout));
+        public static ActivityToast WhenDisabled { get; } = ActivityToast.FromCaller();
+        public static ActivityToast WhenCancelled { get; } = ActivityToast.FromCaller();
+        public static ActivityToast WhenTimeout { get; } = ActivityToast.FromCaller();
     }
 }

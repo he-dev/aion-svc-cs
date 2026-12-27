@@ -30,7 +30,7 @@ public class LoadWorkflow
 
     public async Task<WorkflowConfig?> Config(RepositoryFilePath workflowPath)
     {
-        using var scope = logger.BeginScopeAbout(Code<LoadWorkflow>.WithCaller().Kebab, [ActivityStory.Internal, ("workflow.name", workflowPath.Name)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<LoadWorkflow>(), [ActivityStory.Internal, ("workflow.name", workflowPath.Name)]);
 
         if (await loadFile.FromOrDefault<WorkflowConfig>(workflowPath) is not { } config)
         {
@@ -87,7 +87,7 @@ public class LoadWorkflow
 
     public async Task<WorkflowConfigDefault?> ConfigDefault(RepositoryFilePath workflowPath)
     {
-        using var scope = logger.BeginScopeAboutCaller([ActivityStory.Internal]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<LoadWorkflow>(), [ActivityStory.Internal]);
 
         var configDefault = WorkflowConfigDefault.Empty;
         foreach (var path in searchRepository.ForDefaults(workflowPath))
