@@ -33,17 +33,17 @@ public class VetoWorkflowRegularTriggerDuringDowntime
             {
                 if (workflowDowntime.Status == WorkflowDowntimeStatus.Expired)
                 {
-                    logger.LogWarning("Workflow downtime has expired on {downtime.expires_at} and will be deleted.", workflowDowntime.EndsOnUtc.ToLocalTime());
+                    logger.LogWarning("Workflow downtime has expired on {downtime.expires_at} and will be deleted", workflowDowntime.EndsOnUtc.ToLocalTime());
                     await workflowDowntime.EndsNow();
                 }
 
-                logger.LogDebug("Workflow {workflow.name} is currently {Status}.", input.WorkflowName, workflowDowntime.Status);
+                logger.LogDebug("Workflow {workflow.name} is currently {Status}", input.WorkflowName, workflowDowntime.Status);
                 return workflowDowntime.Status == WorkflowDowntimeStatus.Ongoing;
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Workflow downtime could not be checked.");
+            logger.LogError(ex, "Workflow downtime could not be checked");
 
             try
             {
@@ -54,14 +54,14 @@ public class VetoWorkflowRegularTriggerDuringDowntime
             }
             catch (Exception inner)
             {
-                logger.LogError(inner, "Workflow downtime could not be cleaned up.");
+                logger.LogError(inner, "Workflow downtime could not be cleaned up");
             }
 
             // core: Use the fail-close principle. If not sure whether it's open, then it's closed.
             return true;
         }
 
-        logger.LogDebug("Workflow {@workflow.name} does not have an ongoing downtime.", input.WorkflowName);
+        logger.LogDebug("Workflow {@workflow.name} does not have an ongoing downtime", input.WorkflowName);
         return false;
     }
 
@@ -70,7 +70,7 @@ public class VetoWorkflowRegularTriggerDuringDowntime
         var workflowPath = trigger.JobDataMap.GetString("WorkflowPath")!;
 
         using var scope = logger.BeginScopeWith(("@workflow.name", workflowPath));
-        logger.LogDebug("Workflow trigger '{trigger.name}' has fired.", trigger.Key.Name);
+        logger.LogDebug("Workflow trigger '{trigger.name}' has fired", trigger.Key.Name);
         return ValueTask.CompletedTask;
     }
 
@@ -79,7 +79,7 @@ public class VetoWorkflowRegularTriggerDuringDowntime
         var workflowPath = trigger.JobDataMap.GetString("WorkflowPath")!;
 
         using var scope = logger.BeginScopeWith(("@workflow.name", workflowPath));
-        logger.LogWarning("Workflow trigger '{trigger.name}' has misfired.", trigger.Key.Name);
+        logger.LogWarning("Workflow trigger '{trigger.name}' has misfired", trigger.Key.Name);
         return ValueTask.CompletedTask;
     }
 

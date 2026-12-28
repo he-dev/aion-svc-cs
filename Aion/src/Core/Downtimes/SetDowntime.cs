@@ -26,11 +26,11 @@ public class SetDowntime
                 {
                     await downtime.ToFile(workflowPath);
                     workflowPaths.Add(new StartDowntimeResult(workflowPath));
-                    logger.LogInformation("Workflow '{WorkflowPath}' has been locked for {Duration} starting at {StartsOnUtc} (UTC).", workflowPath, downtime.Duration, downtime.StartsOnUtc);
+                    logger.LogInformation("Workflow '{WorkflowPath}' has been locked for {Duration} starting at {StartsOnUtc} (UTC)", workflowPath, downtime.Duration, downtime.StartsOnUtc);
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Unable to lock '{WorkflowPath}'.", workflowPath);
+                    logger.LogError(ex, "Unable to lock '{WorkflowPath}'", workflowPath);
                     workflowPaths.Add(new StartDowntimeResult(workflowPath) { Exception = ex });
                 }
             }
@@ -39,7 +39,7 @@ public class SetDowntime
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Unable to lock '{WorkflowPattern}'.", workflowPattern);
+            logger.LogError(ex, "Unable to lock '{WorkflowPattern}'", workflowPattern);
             //return Problem(detail: ex.ToString(), statusCode: 500);
             throw;
         }

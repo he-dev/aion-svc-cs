@@ -66,19 +66,21 @@ public class LoadFile
 
     private async Task<T?> FromJsonOrNull<T>(string path) where T : class
     {
+        using var about = logger.BeginScopeAbout(Code.CallerOf<LoadFile>());
+
         switch (Path.GetExtension(path).ToLowerInvariant())
         {
             // core: This extension is supported.
             case ".json":
                 if (!Path.Exists(path))
                 {
-                    logger.Wired.Tick.LogError("Load JSON from {path} - {activity.event:l}: does not exist", path, Wired.FromScope);
+                    logger.Wired.Halt.LogError("Load JSON from {path} - {activity.event:l}: does not exist", path, Wired.FromScope);
                     return null;
                 }
 
                 break;
             default:
-                logger.Wired.Tick.LogDebug("Load JSON from {path} - {activity.event:l}: unsupported extension", path, Wired.FromScope);
+                logger.Wired.Veto.LogDebug("Load JSON from {path} - {activity.event:l}: unsupported extension", path, Wired.FromScope);
                 return null;
         }
 
@@ -96,19 +98,21 @@ public class LoadFile
 
     private async Task<T?> FromYamlOrNull<T>(string path) where T : class
     {
+        using var about = logger.BeginScopeAbout(Code.CallerOf<LoadFile>());
+
         switch (Path.GetExtension(path).ToLowerInvariant())
         {
             // core: This extension is supported.
             case ".yaml" or ".yml":
                 if (!Path.Exists(path))
                 {
-                    logger.Wired.Tick.LogError("Load YAML from {path} - {activity.event:l}: does not exist", path, Wired.FromScope);
+                    logger.Wired.Halt.LogError("Load YAML from {path} - {activity.event:l}: does not exist", path, Wired.FromScope);
                     return null;
                 }
 
                 break;
             default:
-                logger.Wired.Tick.LogDebug("Load YAML from {path} - {activity.event:l}: unsupported extension", path, Wired.FromScope);
+                logger.Wired.Veto.LogDebug("Load YAML from {path} - {activity.event:l}: unsupported extension", path, Wired.FromScope);
                 return null;
         }
 

@@ -1,0 +1,13 @@
+{
+  "Serilog": {
+    "WriteTo": [
+      {
+        "Name": "File",
+        "Args": {
+          "path": "{{ Workflow.Logs }}/integration/{{ Trace.Id }}.log",
+          "outputTemplate": "{TraceId} {SourceContext} {SpanId} {Message:lj}{NewLine}"
+        }
+      }
+    ]
+  }
+}

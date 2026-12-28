@@ -35,12 +35,12 @@ public class ExecuteStep
             ("workflow.step.name", step.Name),
         ]);
         logger.Wired.Init
-            .LogDebug("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            .LogDebug("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}", Wired.FromScope, Wired.FromScope, Wired.FromScope);
 
         if (!step.Enabled)
         {
             logger.Wired.VetoWith(Toast.WhenDisabled)
-                .LogInformation("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+                .LogInformation("Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: disabled", Wired.FromScope, Wired.FromScope, Wired.FromScope);
 
             return;
         }
@@ -54,33 +54,23 @@ public class ExecuteStep
             using var timeoutCts = new CancellationTokenSource(step.Timeout);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
 
-            // note: Template variable renderings are small and fast. It does not matter that they are inside the timeout.
             try
             {
                 step = renderWorkflow.Step(workflow, step);
-                if (await AsProcess(step, linkedCts.Token))
-                {
-                    logger.Wired.Okay.LogInformation
-                    (
-                        "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: in {activity.duration_ms:N0} ms.",
-                        Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
-                    );
-                }
-                else
-                {
-                    logger.Wired.Fail.LogError
-                    (
-                        "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: after {activity.duration_ms:N0} ms.",
-                        Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
-                    );
-                }
+                await AsProcess(step, linkedCts.Token);
+
+                logger.Wired.Okay.LogInformation
+                (
+                    "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: in {activity.duration_ms:N0} ms",
+                    Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
+                );
             }
             // core: Allow the workflow to continue only when the step timed out.
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 logger.Wired.HaltWith(Toast.WhenTimeout).LogError
                 (
-                    "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: timeout after {activity.duration_ms:N0} ms.",
+                    "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: timeout after {activity.duration_ms:N0} ms",
                     Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
                 );
             }
@@ -89,18 +79,26 @@ public class ExecuteStep
         {
             logger.Wired.HaltWith(Toast.WhenCancelled).LogError
             (
-                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.",
+                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
 
             // core: Let the workflow handle the cancellation.
             throw;
         }
+        catch (NonZeroExitCodeException)
+        {
+            logger.Wired.Fail.LogError
+            (
+                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: after {activity.duration_ms:N0} ms",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
+            );
+        }
         catch (RenderTemplateException)
         {
             logger.Wired.Fail.LogError
             (
-                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: cannot render template.",
+                "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: cannot render template",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
         }
@@ -108,17 +106,17 @@ public class ExecuteStep
         {
             logger.Wired.Fail.LogError
             (
-                ex, "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: crash after {activity.duration_ms:N0} ms.",
+                ex, "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: crash after {activity.duration_ms:N0} ms",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope, Wired.FromScope
             );
         }
     }
 
-    private Task<bool> AsProcess(StepConfig step, CancellationToken cancellationToken)
+    private Task AsProcess(StepConfig step, CancellationToken cancellationToken)
     {
         logger.Wired.Tick.LogInformation
         (
-            "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: FileName={workflow.step.file_name}; Arguments={workflow.step.arguments}.",
+            "Execute step {workflow.name}[{workflow.step.index}] - {activity.event:l}: FileName={workflow.step.file_name}; Arguments={workflow.step.arguments}",
             Wired.FromScope, Wired.FromScope, Wired.FromScope, step.FileName, step.Arguments
         );
 

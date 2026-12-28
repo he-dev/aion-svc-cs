@@ -81,7 +81,7 @@ public class InspectWorkflow
             }
         }
 
-        logger.Wired.Okay.LogInformation("Workflow {workflow.name} violates {workflow.issue_count} rule(s).", Wired.FromScope, logEvents.Count);
+        logger.Wired.Okay.LogInformation("Workflow {workflow.name} violates {workflow.issue_count} rule(s)", Wired.FromScope, logEvents.Count);
 
         return logEvents.Count;
     }

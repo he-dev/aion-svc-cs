@@ -27,7 +27,7 @@ public class RenderWorkflow
         using var scope = logger.BeginScopeAbout(Code.CallerOf<RenderWorkflow>(), [ActivityStory.Internal]);
         if (workflow.Logger is null)
         {
-            logger.Wired.Veto.LogDebug("Render workflow logger - {activity.event:l}: no logger configured.", Wired.FromScope);
+            logger.Wired.Veto.LogDebug("Render workflow logger - {activity.event:l}: no logger configured", Wired.FromScope);
             return null;
         }
 

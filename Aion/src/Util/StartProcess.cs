@@ -9,10 +9,8 @@ using Wiretap.Util;
 
 namespace Aion.Util;
 
-public class StartProcess(ILogger<StartProcess> logger)
+public class StartProcess(ILogger<StartProcess> logger, KillProcess killProcess)
 {
-    private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(3);
-
     /// <summary>
     /// Starts the specified process.
     /// </summary>
@@ -20,10 +18,8 @@ public class StartProcess(ILogger<StartProcess> logger)
     /// Logs such properties as: <c>process.id</c>, <c>process.file_name</c>, <c>process.arguments</c>, <c>process.exit_code</c>,
     /// <c>process.stdout</c>, <c>process.stderr</c>
     /// </remarks>
-    /// <param name="startInfo">Which process to start with what arguments.</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    public async Task<bool> WaitForExit(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
+    /// <exception cref="NonZeroExitCodeException">The process exited with a nonzero code.</exception>
+    public async Task WaitForExit(ProcessStartInfo startInfo, CancellationToken cancellationToken = default)
     {
         using var scope = logger.BeginScopeAbout(Code.CallerOf<StartProcess>(), [
             ActivityStory.Internal,
@@ -32,7 +28,7 @@ public class StartProcess(ILogger<StartProcess> logger)
         ]);
         logger.Wired.Init.LogInformation
         (
-            "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}.",
+            "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}",
             Wired.FromScope, Wired.FromScope, Wired.FromScope
         );
 
@@ -45,97 +41,72 @@ public class StartProcess(ILogger<StartProcess> logger)
         process.OutputDataReceived += (_, e) => { OnDataReceived(e, stdOutCompletion, ConsoleStreamType.StdOut); };
         process.ErrorDataReceived += (_, e) => { OnDataReceived(e, stdErrCompletion, ConsoleStreamType.StdErr); };
 
-        cancellationToken.ThrowIfCancellationRequested();
+        // Before launch there is no process to terminate and no PID to log.
+        if (cancellationToken.IsCancellationRequested)
+        {
+            logger.Wired.Halt.LogInformation("Execute process {process.file_name} - {activity.event:l}: cancelled before launch", Wired.FromScope, Wired.FromScope);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
+        int exitCode;
         try
         {
-            if (process.Start())
+            if (!process.Start())
             {
-                logger.Wired.Tick.LogInformation
-                (
-                    "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: PID={process.id}.",
-                    Wired.FromScope, Wired.FromScope, Wired.FromScope, process.Id
-                );
-
-                // core: Background processes are not allowed to expect any input. Not respecting the EOF means for them, they're gonna hit the timeout.
-                process.StandardInput.Close();
-
-                // meta: Reads the output stream first and then waits because deadlocks are possible.
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                await process.WaitForExitAsync(cancellationToken);
-                await Task.WhenAll(stdOutCompletion.Task, stdErrCompletion.Task).WaitAsync(cancellationToken);
-
-                if (process.ExitCode == 0)
-                {
-                    logger.Wired.Okay.LogInformation
-                    (
-                        "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}.",
-                        Wired.FromScope, Wired.FromScope, Wired.FromScope
-                    );
-                }
-                else
-                {
-                    logger.Wired.Fail.LogError
-                    (
-                        "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: ExitCode={process.exit_code}.",
-                        Wired.FromScope, Wired.FromScope, Wired.FromScope, process.ExitCode
-                    );
-                }
-
-                return process.ExitCode == 0;
+                throw new InvalidOperationException($"Could not start '{startInfo.FileName}'.");
             }
-        }
-        catch (OperationCanceledException)
-        {
-            logger.Wired.Tick.LogWarning
+
+            logger.Wired.Tick.LogInformation
             (
-                "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: PID={process.id} cancelled.",
+                "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: PID={process.id}",
                 Wired.FromScope, Wired.FromScope, Wired.FromScope, process.Id
             );
 
-            try
-            {
-                if (!process.HasExited)
-                {
-                    process.Kill(entireProcessTree: true);
-                    // core: Let's give the process a chance to exit.
-                    logger.Wired.Tick.LogDebug("Waiting {process.kill_timeout_s} s for process {process.id} to exit.", KillTimeout.TotalSeconds, process.Id);
-                    using var killCtc = new CancellationTokenSource(KillTimeout);
-                    await process.WaitForExitAsync(killCtc.Token);
-                    logger.Wired.Halt.LogDebug("Process {process.id} was killed.", process.Id);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                logger.Wired.Halt.LogInformation
-                (
-                    "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: PID={process.id} killed.",
-                    Wired.FromScope, Wired.FromScope, Wired.FromScope, process.Id
-                );
-            }
-            catch (InvalidOperationException) when (process.HasExited)
-            {
-                logger.Wired.Okay.LogInformation
-                (
-                    "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: PID={process.id} has already exited.",
-                    Wired.FromScope, Wired.FromScope, Wired.FromScope, process.Id
-                );
-            }
-            catch (Exception ex)
-            {
-                logger.Wired.Fail.LogError
-                (
-                    ex, "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: PID={process.id} unable to kill.",
-                    Wired.FromScope, Wired.FromScope, Wired.FromScope, process.Id
-                );
-            }
+            // core: Background processes are not allowed to expect any input. Not respecting the EOF means for them, they're gonna hit the timeout.
+            process.StandardInput.Close();
+
+            // meta: Reads the output stream first and then waits because deadlocks are possible.
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            await process.WaitForExitAsync(cancellationToken);
+            await Task.WhenAll(stdOutCompletion.Task, stdErrCompletion.Task).WaitAsync(cancellationToken);
+            exitCode = process.ExitCode;
+        }
+        catch (OperationCanceledException)
+        {
+            await killProcess.WaitForExit(process);
+            logger.Wired.Halt.LogInformation("Execute process {process.id} - {activity.event:l}: cancelled", process.Id, Wired.FromScope);
+
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.Wired.Fail.LogError
+            (
+                "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: {process.error}",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope, ex.Message
+            );
 
             throw;
         }
 
-        return false;
+        if (exitCode != 0)
+        {
+            logger.Wired.Fail.LogError
+            (
+                "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}: ExitCode={process.exit_code}",
+                Wired.FromScope, Wired.FromScope, Wired.FromScope, exitCode
+            );
+
+            throw new NonZeroExitCodeException(exitCode);
+        }
+
+        logger.Wired.Okay.LogInformation
+        (
+            "Execute process {process.file_name} with arguments {process.arguments} - {activity.event:l}",
+            Wired.FromScope, Wired.FromScope, Wired.FromScope
+        );
     }
 
     // util: Let's not write this code twice...
@@ -145,7 +116,7 @@ public class StartProcess(ILogger<StartProcess> logger)
         if (e.Data is null)
         {
             stdStreamCompletion.TrySetResult(true);
-            logger.LogDebug("End of console stream.");
+            logger.LogDebug("End of console stream");
         }
         else
         {
@@ -156,6 +127,11 @@ public class StartProcess(ILogger<StartProcess> logger)
             }
         }
     }
+}
+
+public sealed class NonZeroExitCodeException(int exitCode) : Exception($"The process exited with code {exitCode}.")
+{
+    public int ExitCode { get; } = exitCode;
 }
 
 // core: Allows us to distinguish the source of various log entries.

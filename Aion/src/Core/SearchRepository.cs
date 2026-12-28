@@ -64,7 +64,7 @@ public class SearchRepository
             {
                 logger.Wired.Tick.LogError
                 (
-                    "Workflow {workflow.name} has {workflow.count} conflicting files. Ignoring {workflow.conflicts}.",
+                    "Workflow {workflow.name} has {workflow.count} conflicting files. Ignoring {workflow.conflicts}",
                     group.Key, group.Count(), group.Select(file => file.Relative.Value).ToArray()
                 );
             }

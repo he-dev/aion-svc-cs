@@ -38,7 +38,7 @@ public class WorkflowDefaultJob
             if (await loadWorkflow.Config(input.WorkflowName) is { } config)
             {
                 await executeWorkflow.WhenEnabled(config, cancellationToken);
-                logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+                logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             }
             else
             {
@@ -47,11 +47,11 @@ public class WorkflowDefaultJob
         }
         catch (OperationCanceledException)
         {
-            logger.Wired.Halt.LogError("Execute job {job.key} - {activity.event:l}: cancelled after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Halt.LogError("Execute job {job.key} - {activity.event:l}: cancelled after {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             throw new JobExecutionException(ex);
         }
     }

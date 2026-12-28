@@ -25,11 +25,11 @@ internal class WorkflowPollingJob
         try
         {
             await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
-            logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Fail.LogError(ex, "Execute job {job.key} - {activity.event:l}: crashed after {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
             throw new JobExecutionException(ex);
         }
     }

@@ -33,13 +33,13 @@ public class ExecuteWorkflow
 
         if (!workflow.Enabled)
         {
-            logger.Wired.VetoWith(Toast.WhenDisabled).LogError("Execute workflow {workflow.name} - {activity.event:l}: disabled.", Wired.FromScope, Wired.FromScope);
+            logger.Wired.VetoWith(Toast.WhenDisabled).LogError("Execute workflow {workflow.name} - {activity.event:l}: disabled", Wired.FromScope, Wired.FromScope);
             return;
         }
 
         if (!workflow.Steps.Any(s => s.Enabled))
         {
-            logger.Wired.VetoWith(Toast.WhenEmpty).LogError("Execute workflow {workflow.name} - {activity.event:l}: no steps to execute.", Wired.FromScope, Wired.FromScope);
+            logger.Wired.VetoWith(Toast.WhenEmpty).LogError("Execute workflow {workflow.name} - {activity.event:l}: no steps to execute", Wired.FromScope, Wired.FromScope);
             return;
         }
 
@@ -56,15 +56,16 @@ public class ExecuteWorkflow
                 await executeStep.WhenEnabled(workflow, step, cancellationToken);
             }
 
-            logger.Wired.Okay.LogInformation("Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Okay.LogInformation("Execute workflow {workflow.name} - {activity.event:l}: in {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (OperationCanceledException)
         {
-            logger.Wired.Halt.LogInformation("Execute workflow {workflow.name} - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Halt.LogInformation("Execute workflow {workflow.name} - {activity.event:l}: cancellation after {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            throw;
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.LogInformation(ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms.", Wired.FromScope, Wired.FromScope, Wired.FromScope);
+            logger.Wired.Fail.LogInformation(ex, "Execute workflow {workflow.name} - {activity.event:l}: unknown exception after {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         finally
         {

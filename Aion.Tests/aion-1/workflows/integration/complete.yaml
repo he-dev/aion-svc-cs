@@ -1,0 +1,122 @@
+enabled: true
+cron: "0 0 0 * * ?"
+logger: "{{ Workflow.LoggerName }}"
+
+variables:
+  LoggerName: integration
+  RetryCount: 3
+  Verbose: false
+  Version: "1.0"
+  Executable: "{{ Workflow.NpcExe }}"
+  Identity: "{{ Workflow.One }}/{{ Workflow.Name }}/{{ Step.Name }}"
+  Message: "{{ Workflow.Identity }}/{{ Step.Index }}"
+  # This fragment must never be evaluated unless a step uses it.
+  Unused: "{{ Workflow.DoesNotExist }}"
+
+steps:
+  - name: can-execute-cmd
+    enabled: true
+    fileName: cmd.exe
+    arguments:
+      - /d
+      - /c
+      - "echo Hello from cmd"
+
+  - name: can-execute-pwsh
+    enabled: true
+    fileName: pwsh.exe
+    arguments:
+      - -NoProfile
+      - -NonInteractive
+      - -Command
+      - "Write-Output 'Hello from pwsh'"
+
+  - name: can-execute-npc
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+
+  - name: can-pass-arguments
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--message"
+      - "hello-from-aion"
+
+  - name: can-use-working-directory
+    enabled: true
+    fileName: cmd.exe
+    workingDirectory: ..
+    arguments:
+      - /d
+      - /c
+      - cd
+
+  - name: can-use-primitive-variables
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--message"
+      - "{{ Workflow.RetryCount + 1 }}-{{ if Workflow.Verbose }}verbose{{ else }}quiet{{ end }}-{{ Workflow.Version }}"
+
+  - name: can-resolve-nested-variables
+    enabled: true
+    fileName: "{{ Workflow.Executable }}"
+    arguments:
+      - "--message"
+      - "{{ Workflow.Message }}"
+
+  - name: can-use-environment-variables
+    enabled: true
+    fileName: "{{ Workflow.Executable }}"
+    environment:
+      NPC_MODE: "{{ Workflow.Mode }}-{{ Repository.Name }}"
+
+  - name: can-resolve-built-in-variables
+    enabled: true
+    fileName: "{{ Workflow.Executable }}"
+    arguments:
+      - "--echo"
+      - '"Repository.Name={{ Repository.Name }}"'
+      - '"Repository.Path={{ Repository.Path }}"'
+      - '"Workflow.Name={{ Workflow.Name }}"'
+      - '"Workflow.Mode={{ Workflow.Mode }}"'
+      - '"Step.Name={{ Step.Name }}"'
+      - '"Step.Index={{ Step.Index }}"'
+      - '"Trace.Id={{ Trace.Id }}"'
+      - '"Trace.SpanId={{ Trace.SpanId }}"'
+
+  - name: detects-non-zero-exit-code
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--exit-code"
+      - "1"
+
+  - name: enforces-timeout
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    timeout: "00:00:01"
+    arguments:
+      - "--sleep"
+      - "3"
+
+  - name: ends-before-timeout
+    enabled: true
+    fileName: "{{ Workflow.Executable }}"
+    timeout: "00:00:10"
+    arguments:
+      - "--sleep"
+      - "1"
+
+  - name: runs-manually
+    enabled: false
+    fileName: "{{ Workflow.Executable }}"
+    arguments:
+      - "--message"
+      - "{{ Workflow.Message }}"
+
+  - enabled: true
+    fileName: "{{ Workflow.Executable }}"
+    arguments:
+      - "--message"
+      - "anonymous-{{ Step.Index }}"

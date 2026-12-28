@@ -31,7 +31,7 @@ public class GetDowntimes
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Unable to load lock file '{LockFileName}'.", workflowPath);
+                logger.LogError(ex, "Unable to load lock file '{LockFileName}'", workflowPath);
             }
         }
 

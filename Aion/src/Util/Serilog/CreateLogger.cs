@@ -25,7 +25,7 @@ public class CreateLogger(ILogger<CreateLogger> logger)
         }
         catch (Exception e)
         {
-            logger.Wired.Internal.LogError(e, "Failed to create a Serilog logger.");
+            logger.Wired.Internal.LogError(e, "Failed to create a Serilog logger");
         }
 
         return null;

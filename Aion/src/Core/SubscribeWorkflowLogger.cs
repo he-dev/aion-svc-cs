@@ -23,7 +23,7 @@ public class SubscribeWorkflowLogger
         using var scope = logger.BeginScopeAbout(Code.CallerOf<SubscribeWorkflowLogger>(), ActivityStory.Internal);
         if (configuration is null)
         {
-            logger.Wired.Veto.LogDebug("Subscribe workflow logger - {activity.event:l}: no logger configured.", Wired.FromScope);
+            logger.Wired.Veto.LogDebug("Subscribe workflow logger - {activity.event:l}: no logger configured", Wired.FromScope);
             return null;
         }
 
@@ -31,7 +31,7 @@ public class SubscribeWorkflowLogger
         {
             if (createLogger.FromJsonOrDefault(configuration) is not Serilog.Core.Logger workflowLogger)
             {
-                logger.Wired.Halt.LogError("Subscribe workflow logger - {activity.event:l}: cannot create.", Wired.FromScope);
+                logger.Wired.Halt.LogError("Subscribe workflow logger - {activity.event:l}: cannot create", Wired.FromScope);
                 return null;
             }
 
@@ -45,7 +45,7 @@ public class SubscribeWorkflowLogger
                         .ForCurrentTrace()
                         .Subscribe(workflowLogger.Write);
 
-                logger.Wired.Okay.LogInformation("Subscribe workflow logger - {activity.event:l}.", Wired.FromScope);
+                logger.Wired.Okay.LogInformation("Subscribe workflow logger - {activity.event:l}", Wired.FromScope);
                 return Disposable.Create(() => Unsubscribe(subscription, workflowLogger));
             }
             catch
@@ -56,7 +56,7 @@ public class SubscribeWorkflowLogger
         }
         catch (Exception ex)
         {
-            logger.Wired.Fail.LogError(ex, "Subscribe workflow logger - {activity.event:l}.", Wired.FromScope);
+            logger.Wired.Fail.LogError(ex, "Subscribe workflow logger - {activity.event:l}", Wired.FromScope);
             return null;
         }
     }
@@ -71,7 +71,7 @@ public class SubscribeWorkflowLogger
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to unsubscribe the supplementary workflow logger.");
+            logger.LogError(ex, "Failed to unsubscribe the supplementary workflow logger");
         }
 
         try
@@ -80,7 +80,7 @@ public class SubscribeWorkflowLogger
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to dispose the supplementary workflow logger.");
+            logger.LogError(ex, "Failed to dispose the supplementary workflow logger");
         }
     }
 }

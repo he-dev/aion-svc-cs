@@ -127,7 +127,7 @@ public class ScheduleWorkflow
             var next = await scheduler.ScheduleJob<TJob>(cronTrigger, job => job.DisallowConcurrentExecution());
             logger.Wired.Okay.Properties(Branch.WhenScheduleJob, ("workflow.trigger.key", cronTrigger.Key)).LogInformation
             (
-                "Schedule workflow {workflow.name} - {activity.event:l}; Cron: {workflow.trigger.cron}; Next execution: {workflow.trigger.next:g}.",
+                "Schedule workflow {workflow.name} - {activity.event:l}; Cron: {workflow.trigger.cron}; Next execution: {workflow.trigger.next:g}",
                 Wired.FromScope, Wired.FromScope, cronTrigger.CronExpressionString, next
             );
         }
@@ -156,7 +156,7 @@ public class ScheduleWorkflow
             }
             else
             {
-                logger.Wired.Fail.LogError("Schedule workflow {workflow.name} - {activity.event:l}: does not load.", workflowPath.Name, Wired.FromScope);
+                logger.Wired.Fail.LogError("Schedule workflow {workflow.name} - {activity.event:l}: does not load", workflowPath.Name, Wired.FromScope);
             }
         }
     }
@@ -190,7 +190,7 @@ public class ScheduleWorkflow
             var next = await scheduler.ScheduleJob<TJob>(trigger, job => job.DisallowConcurrentExecution());
             logger.Wired.Okay.Properties(Branch.WhenScheduleJob, ("workflow.trigger.key", trigger.Key)).LogInformation
             (
-                "Schedule workflow {workflow.name} - {activity.event:l}; Next execution at {workflow.trigger.next:g}.",
+                "Schedule workflow {workflow.name} - {activity.event:l}; Next execution at {workflow.trigger.next:g}",
                 Wired.FromScope, Wired.FromScope, next
             );
         }
@@ -207,7 +207,7 @@ public class ScheduleWorkflow
             var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
             if (await scheduler.DeleteJob(JobKey.Parse(triggerKey.ToString()), cancellationToken))
             {
-                logger.Wired.Okay.Properties(Branch.WhenDeleteJob).LogInformation("Delete job {job.key} - {activity.event:l}.", triggerKey, Wired.FromScope);
+                logger.Wired.Okay.Properties(Branch.WhenDeleteJob).LogInformation("Delete job {job.key} - {activity.event:l}", triggerKey, Wired.FromScope);
             }
             else
             {

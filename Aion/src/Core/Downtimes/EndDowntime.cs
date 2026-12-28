@@ -32,7 +32,7 @@ public class EndDowntime
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Unable to end downtime for '{WorkflowPath}'.", workflowPath);
+                logger.LogError(ex, "Unable to end downtime for '{WorkflowPath}'", workflowPath);
             }
         }
 

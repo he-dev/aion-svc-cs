@@ -1,0 +1,17 @@
+enabled: true
+cron: "0 0 0 * * ?"
+
+steps:
+  - name: waits-for-shutdown
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--sleep"
+      - "60"
+
+  - name: must-not-execute
+    enabled: true
+    fileName: "{{ Workflow.NpcExe }}"
+    arguments:
+      - "--message"
+      - "Still alive!"

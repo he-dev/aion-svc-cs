@@ -86,6 +86,7 @@ builder.Services.AddSingleton<RenderWorkflow>();
 builder.Services.AddSingleton<ExecuteWorkflow>();
 builder.Services.AddSingleton<ExecuteStep>();
 builder.Services.AddSingleton<StartProcess>();
+builder.Services.AddSingleton<KillProcess>();
 builder.Services.AddSingleton<GetWorkflowDiagnostics>();
 builder.Services.AddSingleton<CreateLogger>();
 builder.Services.AddSingleton<SubscribeWorkflowLogger>();
@@ -110,6 +111,10 @@ ActivitySource.AddActivityListener(quartzListener);
 
 builder.Services.AddQuartz(configure =>
 {
+    // Ask running jobs to cancel before the hosted service waits for their cleanup.
+    // https://www.quartz-scheduler.net/docs/4.x/operations/shutdown/
+    configure.ConfigureScheduler(options => options.ShutdownJobInterruption = ShutdownJobInterruption.Always);
+
     configure.AddTriggerListener<PauseWorkflowPollingWhenDisabled>(PauseWorkflowPollingWhenDisabled.Matchers);
     //configure.AddTriggerListener<WorkflowCannotExecuteDuringDowntime>(GroupMatcher<TriggerKey>.GroupStartsWith(nameof(WorkflowExecutionJob)));
 
