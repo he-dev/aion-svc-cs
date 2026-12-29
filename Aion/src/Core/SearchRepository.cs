@@ -27,6 +27,7 @@ public class SearchRepository
     public IImmutableList<RepositoryFilePath> ForWorkflows(WorkflowPattern pattern)
     {
         using var scope = logger.BeginScopeAbout(Code.CallerOf<SearchRepository>(), [ActivityStory.Baseline, ("workflow.pattern", pattern.Value)]);
+        logger.Wired.Init.LogDebug("Search repository for workflows like {workflow.pattern} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
 
         var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
         matcher.AddIncludePatterns([.. Expand(pattern.Value)]);
@@ -39,12 +40,10 @@ public class SearchRepository
     /// <remarks>Logs and skips every file in a conflicting group because no format takes precedence.</remarks>
     private IImmutableList<RepositoryFilePath> ForWorkflows(Matcher matcher)
     {
-        SlashPath root = Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
-        logger.Wired.Init.LogDebug("Find unique files where {workflow.pattern} - {activity.event:l}: in {file.root}", Wired.FromScope, Wired.FromScope, root.Value);
-
+        var root = (SlashPath)Path.Join(schedulerOptions.Value.Repository.Path, "workflows");
         var matches = matcher.Execute(new DirectoryInfoWrapper(new DirectoryInfo(root)));
 
-        // Parent directories sort first so closer defaults win when merged in order.
+        // core: Parent directories sort first so closer defaults win when merged in order.
         var groups =
             matches
                 .Files
@@ -56,33 +55,34 @@ public class SearchRepository
         var files = ImmutableList.CreateBuilder<RepositoryFilePath>();
         foreach (var group in groups)
         {
-            if (group.Count() == 1)
+            switch (group.Count())
             {
-                files.Add(group.Single());
-            }
-            else
-            {
-                logger.Wired.Tick.LogError
-                (
-                    "Workflow {workflow.name} has {workflow.count} conflicting files. Ignoring {workflow.conflicts}",
-                    group.Key, group.Count(), group.Select(file => file.Relative.Value).ToArray()
-                );
+                case 1:
+                    files.Add(group.Single());
+                    break;
+                // core: Too many matches which means the same name has multiple extensions.
+                case > 1:
+                    logger.Wired.Tick.LogError
+                    (
+                        "Workflow {workflow.name} has {workflow.count} conflicting files. Ignoring {workflow.conflicts}",
+                        group.Key, group.Count(), group.Select(file => file.Relative.Value).ToArray()
+                    );
+                    break;
             }
         }
 
-        logger.Wired.Okay.LogInformation("Find unique files where {workflow.pattern} - {activity.event:l}: unique={workflow.count}", Wired.FromScope, Wired.FromScope, files.Count);
+        logger.Wired.Okay.LogInformation("Search repository for workflows like {workflow.pattern} - {activity.event:l}: unique-files={workflow.count}", Wired.FromScope, Wired.FromScope, files.Count);
 
         return files.ToImmutable();
     }
 
     /// <summary>Returns unambiguous defaults in inheritance order, from the workflows root to the workflow's directory.</summary>
-    public IImmutableList<RepositoryFilePath> ForDefaults(RepositoryFilePath workflow)
+    public IImmutableList<RepositoryFilePath> ForDefaults(SlashPath root)
     {
-        // Directory is relative to the workflows root, so its ancestors stop there.
+        // note: Directory is relative to the workflows root, so its ancestors stop there.
         // A recursive glob would also pick up defaults from unrelated branches.
         var patterns =
-            workflow
-                .Directory
+            root
                 .Ancestors()
                 .Select(ancestor => ancestor.Join(WorkflowConfigDefault.FileName))
                 .ToImmutableArray();
@@ -93,6 +93,19 @@ public class SearchRepository
         matcher.AddIncludePatterns([.. patterns.SelectMany(pattern => Expand(pattern))]);
 
         return ForWorkflows(matcher);
+    }
+
+    /// <summary>Returns the existing lock files alongside matching workflows.</summary>
+    public IImmutableList<RepositoryFilePath> ForDowntimes(WorkflowPattern pattern)
+    {
+        return
+            ForWorkflows(pattern)
+                .Select(workflowPath => workflowPath with
+                {
+                    Relative = Path.ChangeExtension(workflowPath.Relative, WorkflowDowntime.FileExtension)
+                })
+                .Where(downtimePath => File.Exists(downtimePath.Full))
+                .ToImmutableList();
     }
 
     private static ImmutableArray<string> Expand(string pattern)

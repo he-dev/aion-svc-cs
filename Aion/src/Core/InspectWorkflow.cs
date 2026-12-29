@@ -46,7 +46,11 @@ public class InspectWorkflow
 
         if (string.IsNullOrWhiteSpace(workflow.Cron))
         {
-            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Cron), "is null or empty");
+            logger.Wired.Tick.LogError
+            (
+                "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Cron), "is null or empty"
+            );
         }
         else
         {
@@ -56,7 +60,11 @@ public class InspectWorkflow
             }
             catch (Exception e)
             {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Cron), e.Message);
+                logger.Wired.Tick.LogError
+                (
+                    "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                    Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Cron), e.Message
+                );
             }
         }
 
@@ -64,7 +72,11 @@ public class InspectWorkflow
 
         if (workflow.Steps.IsDefaultOrEmpty)
         {
-            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps), "is null or empty");
+            logger.Wired.Tick.LogError
+            (
+                "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps), "is null or empty"
+            );
         }
         else
         {
@@ -72,7 +84,11 @@ public class InspectWorkflow
             {
                 if (step is null)
                 {
-                    logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index]), "is null");
+                    logger.Wired.Tick.LogError
+                    (
+                        "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                        Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps[index]), "is null"
+                    );
                 }
                 else
                 {
@@ -81,7 +97,7 @@ public class InspectWorkflow
             }
         }
 
-        logger.Wired.Okay.LogInformation("Workflow {workflow.name} violates {workflow.issue_count} rule(s)", Wired.FromScope, logEvents.Count);
+        logger.Wired.Okay.LogInformation("Inspect workflow {workflow.name} - {activity.event:l}: violations={workflow.issue_count}", Wired.FromScope, Wired.FromScope, logEvents.Count);
 
         return logEvents.Count;
     }
@@ -92,19 +108,31 @@ public class InspectWorkflow
 
         if (step.Name is not null && string.IsNullOrWhiteSpace(step.Name))
         {
-            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Name), "is empty");
+            logger.Wired.Tick.LogError
+            (
+                "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps[index].Name), "is empty"
+            );
         }
 
         if (string.IsNullOrWhiteSpace(step.FileName))
         {
-            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].FileName), "is null or empty");
+            logger.Wired.Tick.LogError
+            (
+                "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps[index].FileName), "is null or empty"
+            );
         }
 
         foreach (var (argument, i) in step.Arguments.Select((x, i) => (x, i)))
         {
             if (string.IsNullOrWhiteSpace(argument))
             {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Arguments[i]), "is null or empty");
+                logger.Wired.Tick.LogError
+                (
+                    "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                    Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps[index].Arguments[i]), "is null or empty"
+                );
             }
         }
 
@@ -112,7 +140,11 @@ public class InspectWorkflow
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Environment[key]), "is null or empty");
+                logger.Wired.Tick.LogError
+                (
+                    "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                    Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps[index].Environment[key]), "is null or empty"
+                );
             }
         }
 
@@ -123,7 +155,11 @@ public class InspectWorkflow
 
         if (step.Timeout < TimeSpan.Zero && step.Timeout != System.Threading.Timeout.InfiniteTimeSpan)
         {
-            logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Steps[index].Timeout), "is less than zero");
+            logger.Wired.Tick.LogError
+            (
+                "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Steps[index].Timeout), "is less than zero"
+            );
         }
     }
 
@@ -157,8 +193,8 @@ public class InspectWorkflow
             {
                 logger.Wired.Tick.LogError
                 (
-                    "{workflow.property.name}: {workflow.property.issue} {workflow.variable.names}",
-                    WorkflowProperty.Path(x => x.Variables), "conflicting variable names", names.ToArray()
+                    "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}; Names={workflow.variable.names}",
+                    Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Variables), "conflicting variable names", names.ToArray()
                 );
             }
         }
@@ -167,12 +203,20 @@ public class InspectWorkflow
         {
             if (key.Equals("Name", StringComparison.OrdinalIgnoreCase) || key.Equals("Mode", StringComparison.OrdinalIgnoreCase))
             {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is reserved");
+                logger.Wired.Tick.LogError
+                (
+                    "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                    Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Variables[key]), "is reserved"
+                );
             }
 
             if (jsonValue is null || jsonValue.TryGetValue<string>(out var text) && string.IsNullOrWhiteSpace(text))
             {
-                logger.Wired.Tick.LogError("{workflow.property.name}: {workflow.property.issue}", WorkflowProperty.Path(x => x.Variables[key]), "is null or empty");
+                logger.Wired.Tick.LogError
+                (
+                    "Inspect workflow {workflow.name} - {activity.event:l}; Property={workflow.property.name:l}; Issue={workflow.property.issue}",
+                    Wired.FromScope, Wired.FromScope, WorkflowProperty.Path(x => x.Variables[key]), "is null or empty"
+                );
             }
         }
     }

@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace Aion.Data;
 
 // data: Represents a single workflow-lock that carries the same name, but a different extension.
-public record WorkflowDowntime
+public sealed record WorkflowDowntime
 {
     public const string FileExtension = ".lock";
 

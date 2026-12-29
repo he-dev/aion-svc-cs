@@ -15,5 +15,5 @@ public record RepositoryFilePath(SlashPath Root, SlashPath Relative)
 
     public override string ToString() => Full;
 
-    public static implicit operator string(RepositoryFilePath path) => path.ToString();
+    public static implicit operator string(RepositoryFilePath filePath) => filePath.ToString();
 }

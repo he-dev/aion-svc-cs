@@ -65,7 +65,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
         var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/parent/child/inherited")).Single();
 
-        var defaults = searchRepository.ForDefaults(workflow).Select(path => path.Relative.Value).ToArray();
+        var defaults = searchRepository.ForDefaults(workflow.Directory).Select(path => path.Relative.Value).ToArray();
 
         Assert.Equal
         (
@@ -86,7 +86,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
         var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/parent/child/overridden")).Single();
 
-        var defaults = searchRepository.ForDefaults(workflow).Select(path => path.Relative.Value).ToArray();
+        var defaults = searchRepository.ForDefaults(workflow.Directory).Select(path => path.Relative.Value).ToArray();
 
         Assert.Contains("inheritance/parent/.default.yaml", defaults);
         Assert.DoesNotContain("inheritance/sibling/.default.json", defaults);
@@ -100,7 +100,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
         var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/ambiguous/inherited")).Single();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
-        var defaults = searchRepository.ForDefaults(workflow).Select(path => path.Relative.Value).ToArray();
+        var defaults = searchRepository.ForDefaults(workflow.Directory).Select(path => path.Relative.Value).ToArray();
 
         Assert.Equal([".default.json", "inheritance/.default.json"], defaults);
 

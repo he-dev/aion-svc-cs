@@ -28,11 +28,11 @@ public class LoadWorkflow
         };
     }
 
-    public async Task<WorkflowConfig?> Config(RepositoryFilePath workflowPath)
+    public async Task<WorkflowConfig?> Config(RepositoryFilePath workflowFilePath)
     {
-        using var scope = logger.BeginScopeAbout(Code.CallerOf<LoadWorkflow>(), [ActivityStory.Internal, ("workflow.name", workflowPath.Name)]);
+        using var scope = logger.BeginScopeAbout(Code.CallerOf<LoadWorkflow>(), [ActivityStory.Internal, ("workflow.name", workflowFilePath.Name)]);
 
-        if (await loadFile.FromOrDefault<WorkflowConfig>(workflowPath) is not { } config)
+        if (await loadFile.FromRepositoryOrDefault<WorkflowConfig>(workflowFilePath) is not { } config)
         {
             logger.Wired.Halt.LogError("Loading workflow config {workflow.name} - {activity.event:l}: is null", Wired.FromScope, Wired.FromScope);
             return null;
@@ -42,7 +42,7 @@ public class LoadWorkflow
         {
             config = config with
             {
-                Name = workflowPath.Name,
+                Name = workflowFilePath.Name,
                 Steps =
                 [
                     ..
@@ -57,11 +57,11 @@ public class LoadWorkflow
 
             if (inspectWorkflow.Statically(config) is var count and > 0)
             {
-                logger.Wired.Fail.LogError("Load workflow config {file.path} - {activity.event:l}: violates {workflow.issue_count} rules", workflowPath.Relative.Value, Wired.FromScope, count);
+                logger.Wired.Halt.LogError("Load workflow config {file.path} - {activity.event:l}: violates {workflow.issue_count} rules", workflowFilePath.Relative.Value, Wired.FromScope, count);
                 return null;
             }
 
-            if (await ConfigDefault(workflowPath) is not { } configDefault)
+            if (await ConfigDefault(workflowFilePath) is not { } configDefault)
             {
                 logger.Wired.Halt.LogError("Load workflow config {workflow.name} - {activity.event:l}: invalid defaults", Wired.FromScope, Wired.FromScope);
                 return null;
@@ -85,14 +85,14 @@ public class LoadWorkflow
         return null;
     }
 
-    public async Task<WorkflowConfigDefault?> ConfigDefault(RepositoryFilePath workflowPath)
+    public async Task<WorkflowConfigDefault?> ConfigDefault(RepositoryFilePath workflowFilePath)
     {
         using var scope = logger.BeginScopeAbout(Code.CallerOf<LoadWorkflow>(), [ActivityStory.Internal]);
 
         var configDefault = WorkflowConfigDefault.Empty;
-        foreach (var path in searchRepository.ForDefaults(workflowPath))
+        foreach (var path in searchRepository.ForDefaults(workflowFilePath.Directory))
         {
-            if (await loadFile.FromOrDefault<WorkflowConfigDefault>(path) is not { } defaults)
+            if (await loadFile.FromRepositoryOrDefault<WorkflowConfigDefault>(path) is not { } defaults)
             {
                 logger.Wired.Halt.LogError("Load workflow defaults {file.path} - {activity.event:l}: could not load file", path.Relative.Value, Wired.FromScope);
                 return null;

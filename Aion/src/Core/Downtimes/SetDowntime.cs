@@ -46,7 +46,7 @@ public class SetDowntime
     }
 }
 
-public record StartDowntimeResult(RepositoryFilePath WorkflowPath)
+public record StartDowntimeResult(RepositoryFilePath WorkflowFilePath)
 {
     public Exception? Exception { get; init; }
 }

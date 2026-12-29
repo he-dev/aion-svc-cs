@@ -46,7 +46,7 @@ public static class DowntimesEndpoint
     {
         try
         {
-            var downtime = WorkflowDowntime.At(body.Pattern, body.StartsOnUtc, body.EndsOnUtc);
+            var downtime = body.ToWorkflowDowntime();
             var results = await setDowntime.Now(WorkflowPattern.Parse(body.Pattern), downtime);
 
             return Results.Accepted($"/api/downtimes", new
@@ -61,7 +61,7 @@ public static class DowntimesEndpoint
                 },
                 locks =
                     from result in results
-                    select new { Workflow = result.WorkflowPath, Error = result.Exception?.Message }
+                    select new { Workflow = result.WorkflowFilePath, Error = result.Exception?.Message }
             });
         }
         catch (Exception ex)
@@ -98,22 +98,19 @@ public record DowntimeStartBody
     public TimeSpan? Duration { get; init; }
     public DateTime? EndsOn { get; init; }
 
-    public DateTimeOffset StartsOnUtc
+    public WorkflowDowntime ToWorkflowDowntime()
     {
-        get
-        {
-            if (StartsOn is null && Wait is null) throw new InvalidOperationException("Downtime must have either a start time or a wait time.");
-            return StartsOn?.ToUniversalTime() ?? DateTimeOffset.UtcNow + (Wait ?? TimeSpan.Zero);
-        }
-    }
+        var startsOnUtc =
+            StartsOn?.ToUniversalTime()
+            ?? DateTimeOffset.UtcNow + Wait
+            ?? throw new InvalidOperationException("Downtime must have either a start time or a wait time.");
 
-    public DateTimeOffset EndsOnUtc
-    {
-        get
-        {
-            if (EndsOn is null && Duration is null) throw new InvalidOperationException("Downtime must have an end time.");
-            return EndsOn?.ToUniversalTime() ?? StartsOnUtc + (Duration ?? TimeSpan.Zero);
-        }
+        var endsOnUtc =
+            EndsOn?.ToUniversalTime()
+            ?? startsOnUtc + Duration
+            ?? throw new InvalidOperationException("Downtime must have either an end time or a duration.");
+
+        return WorkflowDowntime.At(Pattern, startsOnUtc, endsOnUtc);
     }
 }
 
