@@ -43,7 +43,6 @@ public class PauseWorkflowPollingWhenDisabled
 
     public static IReadOnlyCollection<IMatcher<TriggerKey>> Matchers { get; } =
     [
-        GroupMatcher<TriggerKey>.GroupEquals("default://workflows"),
-        NameMatcher<TriggerKey>.NameEquals("polling")
+        GroupMatcher<TriggerKey>.GroupEquals("polling://workflows")
     ];
 }

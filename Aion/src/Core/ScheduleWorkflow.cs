@@ -34,7 +34,7 @@ public class ScheduleWorkflow
             var trigger =
                 TriggerBuilder
                     .Create<TJob>()
-                    .WithIdentity(group: "default://workflows", name: "polling")
+                    .WithIdentity(group: "polling://workflows", name: "polling")
                     .WithCronSchedule(schedulerOptions.Value.Polling.Cron)
                     .StartAt(DateTimeOffset.UtcNow + schedulerOptions.Value.StartDelay)
                     .Build();

@@ -78,6 +78,7 @@ builder.Services.AddScoped<WorkflowPollingJob>();
 builder.Services.AddSingleton<InspectWorkflow>();
 builder.Services.AddSingleton<ScheduleWorkflow>();
 builder.Services.AddSingleton<SearchRepository>();
+builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<LoadFile>();
 builder.Services.AddSingleton<LoadWorkflow>();
 builder.Services.AddSingleton<ConfigureWorkflow>();

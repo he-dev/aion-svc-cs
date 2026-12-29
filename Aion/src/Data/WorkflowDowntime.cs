@@ -36,6 +36,15 @@ public sealed record WorkflowDowntime
     public TimeSpan Duration => EndsOnUtc - StartsOnUtc;
 
     [JsonIgnore]
+    public bool IsValid =>
+        StartsOnUtc != default &&
+        EndsOnUtc != default &&
+        StartsOnUtc <= EndsOnUtc;
+
+    [JsonIgnore]
+    public TimeSpan UntilStart => StartsOnUtc - Clock.GetUtcNow();
+
+    [JsonIgnore]
     public TimeSpan Remaining => EndsOnUtc - Clock.GetUtcNow();
 
     [JsonIgnore]
