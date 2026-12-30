@@ -97,7 +97,7 @@ public class SearchRepository
 
     /// <summary>Resolves the lock path by workflow name even when the workflow is temporarily absent during maintenance.</summary>
     public RepositoryFilePath ForDowntime(string workflowName) =>
-        new(Path.Join(schedulerOptions.Value.Repository.Path, "workflows"), workflowName + WorkflowDowntime.FileExtension);
+        new(Path.Join(schedulerOptions.Value.Repository.Path, "workflows"), workflowName + Downtime.FileExtension);
 
     /// <summary>Returns the existing lock files alongside matching workflows.</summary>
     public IImmutableList<RepositoryFilePath> ForDowntimes(WorkflowPattern pattern)
@@ -106,7 +106,7 @@ public class SearchRepository
             ForWorkflows(pattern)
                 .Select(workflowPath => workflowPath with
                 {
-                    Relative = Path.ChangeExtension(workflowPath.Relative, WorkflowDowntime.FileExtension)
+                    Relative = Path.ChangeExtension(workflowPath.Relative, Downtime.FileExtension)
                 })
                 .Where(downtimePath => File.Exists(downtimePath.Full))
                 .ToImmutableList();

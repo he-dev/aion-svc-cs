@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace Aion.Data;
 
 // data: Represents a single workflow-lock that carries the same name, but a different extension.
-public sealed record WorkflowDowntime
+public sealed record Downtime
 {
     public const string FileExtension = ".lock";
 
@@ -21,8 +21,11 @@ public sealed record WorkflowDowntime
     [JsonIgnore]
     public TimeProvider Clock { get; init; } = TimeProvider.System;
 
-    // util: Does not have any function. Purely informational.
-    public string Pattern { get; init; } = null!;
+    // note: The lock's location identifies the workflow even if it has been renamed.
+    [JsonIgnore]
+    public string Name { get; init; } = null!;
+
+    public string SearchPattern { get; init; } = null!;
 
     public DateTimeOffset StartsOnUtc { get; init; }
     public DateTimeOffset EndsOnUtc { get; init; }
@@ -61,16 +64,16 @@ public sealed record WorkflowDowntime
         }
     }
 
-    public static WorkflowDowntime At(string pattern, DateTimeOffset startsOnUtc, DateTimeOffset endsOnUtc, TimeProvider? clock = null)
+    public static Downtime At(string searchPattern, DateTimeOffset startsOnUtc, DateTimeOffset endsOnUtc, TimeProvider? clock = null)
     {
         clock ??= TimeProvider.System;
         var createdOnUtc = clock.GetUtcNow();
         if (startsOnUtc > endsOnUtc) throw new DowntimeMustStartBeforeItEnds();
         if (endsOnUtc < createdOnUtc) throw new DowntimeMustEndInTheFuture();
 
-        return new WorkflowDowntime
+        return new Downtime
         {
-            Pattern = pattern,
+            SearchPattern = searchPattern,
             StartsOnUtc = startsOnUtc,
             EndsOnUtc = endsOnUtc,
             CreatedOnUtc = createdOnUtc,
@@ -78,16 +81,16 @@ public sealed record WorkflowDowntime
         };
     }
 
-    public static WorkflowDowntime In(string pattern, TimeSpan wait, TimeSpan length, TimeProvider? clock = null)
+    public static Downtime In(string searchPattern, TimeSpan wait, TimeSpan length, TimeProvider? clock = null)
     {
         clock ??= TimeProvider.System;
         var startsOnUtc = clock.GetUtcNow().Add(wait);
         var endsOnUtc = startsOnUtc.Add(length);
 
-        return At(pattern, startsOnUtc, endsOnUtc);
+        return At(searchPattern, startsOnUtc, endsOnUtc);
     }
 
-    public static async Task<WorkflowDowntime?> FromFile(string workflowPath)
+    public static async Task<Downtime?> FromFile(string workflowPath)
     {
         var workflowDowntimePath = Path.ChangeExtension(workflowPath, FileExtension);
 
@@ -99,7 +102,7 @@ public sealed record WorkflowDowntime
         try
         {
             await using var fileStream = new FileStream(workflowDowntimePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (await JsonSerializer.DeserializeAsync<WorkflowDowntime>(fileStream) is { } workflowDowntime)
+            if (await JsonSerializer.DeserializeAsync<Downtime>(fileStream) is { } workflowDowntime)
             {
                 if (workflowDowntime.Checksum != CalculateChecksum.For(workflowDowntime.StartsOnUtc, workflowDowntime.EndsOnUtc, workflowDowntime.CreatedOnUtc))
                 {
@@ -189,6 +192,14 @@ public class WorkflowDowntimeNull(string path) : WorkflowDowntimeIssue($"The '{p
 
 public class WorkflowDowntimeCorrupted(string path) : WorkflowDowntimeIssue($"The checksum for '{path}' does not match the timestamps.");
 
-public class DowntimeMustStartBeforeItEnds : Exception;
+public class DowntimeMustSpecifyStart()
+    : DataConstraintException("A downtime must specify either a start time or a wait time.");
 
-public class DowntimeMustEndInTheFuture : Exception;
+public class DowntimeMustSpecifyEnd()
+    : DataConstraintException("A downtime must specify either an end time or a duration.");
+
+public class DowntimeMustStartBeforeItEnds()
+    : DataConstraintException("A downtime must not start after it ends.");
+
+public class DowntimeMustEndInTheFuture()
+    : DataConstraintException("A downtime must end in the future.");

@@ -34,7 +34,7 @@ public class VetoWorkflowDefaultDuringDowntime
 
         using var repositoryLock = await lockWorkflowRepository.Exclusively();
 
-        WorkflowDowntime? downtime = null;
+        Downtime? downtime = null;
         RepositoryFilePath? downtimePath = null;
         try
         {
@@ -43,7 +43,7 @@ public class VetoWorkflowDefaultDuringDowntime
 
             // meta: Missing locks are normal. File.Exists would also conceal access failures.
             _ = File.GetAttributes(downtimePath.Full);
-            downtime = await loadFile.FromRepository<WorkflowDowntime>(downtimePath);
+            downtime = await loadFile.FromRepository<Downtime>(downtimePath);
             if (!downtime.IsValid)
             {
                 logger.Wired.Tick.LogError(
@@ -69,7 +69,7 @@ public class VetoWorkflowDefaultDuringDowntime
         }
         else
         {
-            if (cache.Get<WorkflowDowntime>(trigger.Key) is { } downtimeCached)
+            if (cache.Get<Downtime>(trigger.Key) is { } downtimeCached)
             {
                 logger.Wired.Tick.LogError("Downtime for {workflow.name} comes from the cache", Wired.FromScope);
                 downtime = downtimeCached;
@@ -126,9 +126,4 @@ public class VetoWorkflowDefaultDuringDowntime
         logger.Wired.Fail.LogWarning("Trigger workflow {workflow.name} - {activity.event:l}: misfired", trigger.Key.Name, Wired.FromScope);
         return ValueTask.CompletedTask;
     }
-
-    public static IReadOnlyCollection<IMatcher<TriggerKey>> Matchers { get; } =
-    [
-        GroupMatcher<TriggerKey>.GroupEquals("default://workflows")
-    ];
 }

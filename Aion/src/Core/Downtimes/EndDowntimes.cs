@@ -14,17 +14,17 @@ public class EndDowntime
     SearchRepository searchRepository
 )
 {
-    public async Task<IImmutableList<WorkflowDowntime>> Now(WorkflowPattern workflowPattern)
+    public async Task<IImmutableList<Downtime>> Where(WorkflowPattern workflowPattern)
     {
         using var scope = logger.BeginScopeWith(("workflow.pattern", workflowPattern.Value));
 
-        var workflowDowntimes = new List<WorkflowDowntime>();
+        var workflowDowntimes = new List<Downtime>();
 
         foreach (var workflowPath in searchRepository.ForWorkflows(workflowPattern))
         {
             try
             {
-                if (await WorkflowDowntime.FromFile(workflowPath) is { } workflowDowntime)
+                if (await Downtime.FromFile(workflowPath) is { } workflowDowntime)
                 {
                     await workflowDowntime.EndsNow();
                     workflowDowntimes.Add(workflowDowntime);

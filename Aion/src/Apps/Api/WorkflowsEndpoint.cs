@@ -21,17 +21,22 @@ public static class WorkflowsEndpoint
 
     public static void MapWorkflows(this WebApplication app)
     {
-        //var workflows = app.MapGroup("api/profiles/{profileName}").AddEndpointFilter<EnsureProfileExists>();
         var api = app.MapGroup("api");
-        api.MapGet("workflows", GetWorkflows);
+        api.MapGet("workflows/{**path}", GetWorkflows);
         api.MapPost("workflows:start-now", StartNow);
         api.MapPost("workflows:start-in", StartIn);
         api.MapPost("workflows:start-at", StartAt);
         api.MapPost("workflows:sync", Synchronize);
     }
 
-    private static async Task<IResult> GetWorkflows(GetWorkflowDiagnostics getWorkflowDiagnostics, [FromBody] WorkflowQuery? body)
+    private static async Task<IResult> GetWorkflows(GetWorkflowDiagnostics getWorkflowDiagnostics, [FromRoute] string? path, [FromBody] WorkflowQuery? body)
     {
+        if (path is not null)
+        {
+            var workflow = await getWorkflowDiagnostics.Where(WorkflowPattern.Exact(path)).SingleOrDefaultAsync();
+            return workflow is null ? Results.NotFound() : Results.Ok(workflow);
+        }
+
         var workflows = await getWorkflowDiagnostics.Where(WorkflowPattern.Parse(body?.Pattern)).ToListAsync();
         return Results.Ok(workflows);
     }

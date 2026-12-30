@@ -7,6 +7,7 @@ using Aion.Core.Downtimes;
 using Aion.Data.Scheduler;
 using Aion.Util;
 using Aion.Util.Dotnet;
+using Aion.Util.Mvc;
 using Aion.Util.Quartz.TriggerListeners;
 using Aion.Util.Serilog;
 using Aion.Util.Serilog.Enriching;
@@ -93,7 +94,9 @@ builder.Services.AddSingleton<CreateLogger>();
 builder.Services.AddSingleton<SubscribeWorkflowLogger>();
 
 builder.Services.AddSingleton<GetDowntimes>();
-builder.Services.AddSingleton<SetDowntime>();
+builder.Services.AddSingleton<LockWorkflowRepository>();
+builder.Services.AddSingleton<SaveFile>();
+builder.Services.AddSingleton<SetDowntimes>();
 builder.Services.AddSingleton<EndDowntime>();
 
 // meta: Quartz roots each firing in a new trace, but only creates the activity when someone listens.
@@ -139,12 +142,12 @@ builder.Services.AddQuartzHostedService(options =>
 
 
 builder.Services.AddProblemDetails();
-//builder.Services.AddExceptionHandler<WorkflowNotExecutableExceptionHandler>();
+builder.Services.AddExceptionHandler<HandleRequestException>();
 
 var app = builder.Build();
 
-//app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

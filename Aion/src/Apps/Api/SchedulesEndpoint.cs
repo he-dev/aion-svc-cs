@@ -6,7 +6,6 @@ public static class SchedulesEndpoint
 {
     public static void MapSchedules(this WebApplication app)
     {
-        //var workflows = app.MapGroup("api").AddEndpointFilter<EnsureProfileExists>();
         //var api = app.MapGroup("api");
         //api.MapGet("schedules/{mode}", GetSchedules);
     }
