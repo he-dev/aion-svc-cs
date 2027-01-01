@@ -27,14 +27,16 @@ public record WorkflowConfig
     /// <summary>Specifies the optional template for the supplementary logger's name.</summary>
     public string? Logger { get; init; }
 
+    // note: An explicit null would cause deserialization to fail because ImmutableArray is a value type.
     [JsonConverter(typeof(ImmutableArrayOrEmptyConverter<StepConfig>))]
     public ImmutableArray<StepConfig> Steps { get; init; } = [];
 }
 
 public record StepConfig
 {
-    public string? Name { get; init; }
+    public string Name { get; init; } = null!;
 
+    [JsonIgnore]
     public int Index { get; init; }
 
     public bool Enabled { get; init; }
@@ -44,7 +46,11 @@ public record StepConfig
     [JsonConverter(typeof(ImmutableArrayOrEmptyConverter<string>))]
     public ImmutableArray<string> Arguments { get; init; } = [];
 
-    public ImmutableDictionary<string, string> Environment { get; init; } = ImmutableDictionary<string, string>.Empty;
+    public ImmutableDictionary<string, string> Environment
+    {
+        get => field ?? ImmutableDictionary<string, string>.Empty;
+        init;
+    }
 
     public string? WorkingDirectory { get; init; }
 

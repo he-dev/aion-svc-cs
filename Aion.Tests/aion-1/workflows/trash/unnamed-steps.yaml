@@ -1,0 +1,8 @@
+enabled: true
+cron: "0 0 0 * * ?"
+steps:
+  - name: first
+    fileName: cmd.exe
+  - fileName: cmd.exe
+  - name: "   "
+    fileName: cmd.exe

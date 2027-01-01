@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using Aion.Data;
@@ -40,20 +39,7 @@ public class LoadWorkflow
 
         try
         {
-            config = config with
-            {
-                Name = workflowFilePath.Name,
-                Steps =
-                [
-                    ..
-                    from t in config.Steps.Select((step, index) => (step, index))
-                    select t.step with
-                    {
-                        Index = t.index,
-                        Environment = t.step.Environment ?? ImmutableDictionary<string, string>.Empty
-                    }
-                ]
-            };
+            config = config with { Name = workflowFilePath.Name };
 
             if (inspectWorkflow.Statically(config) is var count and > 0)
             {
@@ -67,11 +53,12 @@ public class LoadWorkflow
                 return null;
             }
 
-            // core: Apply config defaults.
+            // core: Apply defaults and preserve each step's original position for diagnostics.
             config = config with
             {
                 Variables = configDefault.Variables.SetItems(config.Variables),
-                Logger = config.Logger ?? configDefault.Logger
+                Logger = config.Logger ?? configDefault.Logger,
+                Steps = [.. config.Steps.Select((step, index) => step with { Index = index })]
             };
 
             logger.Wired.Okay.LogInformation("Load workflow config {workflow.name} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
@@ -97,6 +84,8 @@ public class LoadWorkflow
                 logger.Wired.Halt.LogError("Load workflow defaults {file.path} - {activity.event:l}: could not load file", path.Relative.Value, Wired.FromScope);
                 return null;
             }
+
+            defaults = defaults with { Name = path.Name };
 
             // A closer override must never conceal an error in an ancestor.
             if (inspectWorkflow.Statically(defaults) is var count and > 0)

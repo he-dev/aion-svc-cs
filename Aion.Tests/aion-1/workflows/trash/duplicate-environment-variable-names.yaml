@@ -1,0 +1,9 @@
+enabled: true
+cron: "0 0 0 * * ?"
+steps:
+  - name: first
+    fileName: cmd.exe
+    environment:
+      Region: "Europe"
+      REGION: "Asia"
+      region: "Africa"

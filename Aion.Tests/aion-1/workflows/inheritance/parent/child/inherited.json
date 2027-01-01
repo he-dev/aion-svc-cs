@@ -3,6 +3,7 @@
   "Cron": "0 0 0 * * ?",
   "Steps": [
     {
+      "Name": "exit-successfully",
       "Enabled": false,
       "FileName": "cmd.exe",
       "Arguments": ["/d", "/c", "exit 0"]

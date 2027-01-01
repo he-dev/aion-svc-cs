@@ -38,7 +38,7 @@ public class ConfigureWorkflow
             }
             else
             {
-                matching.Add(step with { Index = matching.Count, Enabled = true });
+                matching.Add(step with { Enabled = true });
             }
         }
 

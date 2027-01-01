@@ -4,6 +4,8 @@ using Aion.Apps.Api;
 using Aion.Apps.Daemon;
 using Aion.Core;
 using Aion.Core.Downtimes;
+using Aion.Core.Specs;
+using Aion.Data.Configs;
 using Aion.Data.Scheduler;
 using Aion.Util;
 using Aion.Util.Dotnet;
@@ -24,6 +26,11 @@ using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Util;
 using ExecuteStep = Aion.Core.ExecuteStep;
+
+// note: Aion also consumes its own log events to evaluate workflow configurations,
+// determine activity outcomes and construct API responses. Suppressing these events
+// at the root logger would therefore change application behavior. Filters intended
+// only to reduce diagnostic output belong on the individual output loggers.
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -77,6 +84,15 @@ builder.Services.AddScoped<WorkflowDefaultJob>();
 builder.Services.AddScoped<WorkflowPollingJob>();
 
 builder.Services.AddSingleton<InspectWorkflow>();
+builder.Services.AddSingleton<ISpec<WorkflowConfig>, WorkflowCron>();
+builder.Services.AddSingleton<ISpec<WorkflowConfig>, WorkflowVariables>();
+builder.Services.AddSingleton<ISpec<WorkflowConfig>, WorkflowSteps>();
+builder.Services.AddSingleton<ISpec<WorkflowConfigDefault>, WorkflowVariables>();
+builder.Services.AddSingleton<ISpec<StepConfig>, StepFileName>();
+builder.Services.AddSingleton<ISpec<StepConfig>, StepArguments>();
+builder.Services.AddSingleton<ISpec<StepConfig>, StepEnvironment>();
+builder.Services.AddSingleton<ISpec<StepConfig>, StepTimeout>();
+
 builder.Services.AddSingleton<ScheduleWorkflow>();
 builder.Services.AddSingleton<SearchRepository>();
 builder.Services.AddMemoryCache();

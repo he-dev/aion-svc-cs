@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using Aion.Data;
 using Aion.Util.Quartz;
+using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Serilog.Events;
@@ -41,7 +42,7 @@ public class GetWorkflowDiagnostics
         foreach (var workflowPath in searchRepository.ForWorkflows(workflowPattern))
         {
             var logEvents = new LogEventBuffer();
-            using var unsubscribe = observableSink.Where(e => e.Level >= LogEventLevel.Information).Subscribe(logEvents);
+            using var unsubscribe = observableSink.ForCurrentTrace().Where(e => e.Level >= LogEventLevel.Information).Subscribe(logEvents);
             using var scope = logger.BeginScopeWith(("workflow.name", workflowPath.Name));
 
             if (await loadWorkflow.Config(workflowPath) is { } workflow)

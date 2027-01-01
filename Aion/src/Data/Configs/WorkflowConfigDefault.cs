@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Aion.Data.Configs;
 
@@ -8,6 +9,9 @@ namespace Aion.Data.Configs;
 public record WorkflowConfigDefault
 {
     public static string FileName => ".default";
+
+    [JsonIgnore]
+    public string Name { get; init; } = null!;
 
     public ImmutableDictionary<string, JsonValue> Variables
     {

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Aion.Apps.Daemon;
 using Aion.Core;
 using Aion.Data;
+using Aion.Util.Serilog;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -43,7 +44,7 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
-        using var unsubscribe = parameters.ObservableSink.Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
+        using var unsubscribe = parameters.ObservableSink.ForCurrentTrace().Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow,
@@ -55,7 +56,7 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartIn([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartInBody body)
     {
-        using var unsubscribe = parameters.ObservableSink.SubscribeBuffer(out var logEvents);
+        using var unsubscribe = parameters.ObservableSink.ForCurrentTrace().SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow + body.Wait,
@@ -67,7 +68,7 @@ public static class WorkflowsEndpoint
 
     private static async Task<IResult> StartAt([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartAtBody body)
     {
-        using var unsubscribe = parameters.ObservableSink.Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
+        using var unsubscribe = parameters.ObservableSink.ForCurrentTrace().Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
         await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = body.WhenUtc,
@@ -83,6 +84,7 @@ public static class WorkflowsEndpoint
         using var unsubscribe =
             parameters
                 .ObservableSink
+                .ForCurrentTrace()
                 .Where(e => e.Level >= LogEventLevel.Information)
                 .SubscribeBuffer(out var logEvents);
 

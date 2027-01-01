@@ -106,13 +106,13 @@ public sealed record Downtime
             {
                 if (workflowDowntime.Checksum != CalculateChecksum.For(workflowDowntime.StartsOnUtc, workflowDowntime.EndsOnUtc, workflowDowntime.CreatedOnUtc))
                 {
-                    throw new WorkflowDowntimeCorrupted(workflowPath);
+                    throw new DowntimeCorrupted(workflowPath);
                 }
 
                 return workflowDowntime with { FileName = workflowDowntimePath };
             }
 
-            throw new WorkflowDowntimeNull(workflowDowntimePath);
+            throw new DowntimeNull(workflowDowntimePath);
         }
         finally
         {
@@ -183,14 +183,14 @@ public enum WorkflowDowntimeStatus
     Expired,
 }
 
-public abstract class WorkflowDowntimeIssue(string path) : Exception
+public abstract class DowntimeIssue(string path) : Exception
 {
     public string Path => path;
 }
 
-public class WorkflowDowntimeNull(string path) : WorkflowDowntimeIssue($"The '{path}' is not a valid workflow-lock-file.");
+public class DowntimeNull(string path) : DowntimeIssue($"The '{path}' is not a valid workflow-lock-file.");
 
-public class WorkflowDowntimeCorrupted(string path) : WorkflowDowntimeIssue($"The checksum for '{path}' does not match the timestamps.");
+public class DowntimeCorrupted(string path) : DowntimeIssue($"The checksum for '{path}' does not match the timestamps.");
 
 public class DowntimeMustSpecifyStart()
     : DataConstraintException("A downtime must specify either a start time or a wait time.");

@@ -114,9 +114,3 @@ steps:
     arguments:
       - "--message"
       - "{{ Workflow.Message }}"
-
-  - enabled: true
-    fileName: "{{ Workflow.Executable }}"
-    arguments:
-      - "--message"
-      - "anonymous-{{ Step.Index }}"

@@ -1,0 +1,11 @@
+enabled: true
+cron: "0 0 0 * * ?"
+steps:
+  - name: Download
+    fileName: cmd.exe
+  - name: Transform
+    fileName: cmd.exe
+  - name: DOWNLOAD
+    fileName: cmd.exe
+  - name: download
+    fileName: cmd.exe
