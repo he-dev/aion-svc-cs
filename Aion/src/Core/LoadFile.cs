@@ -65,7 +65,7 @@ public class LoadFile
     {
         switch (path.Extension.ToLowerInvariant())
         {
-            case ".json" or ".lock":
+            case ".json" or ".down":
                 logger.Wired.Tick.LogDebug("The file format for {file.path} is {file.format}", path.Relative.Value, "JSON");
                 return FromJson<T>(path);
 

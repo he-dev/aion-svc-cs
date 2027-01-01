@@ -99,7 +99,7 @@ public class SearchRepository
     public RepositoryFilePath ForDowntime(string workflowName) =>
         new(Path.Join(schedulerOptions.Value.Repository.Path, "workflows"), workflowName + Downtime.FileExtension);
 
-    /// <summary>Returns the existing lock files alongside matching workflows.</summary>
+    /// <summary>Returns the existing downtime files alongside matching workflows.</summary>
     public IImmutableList<RepositoryFilePath> ForDowntimes(FilePattern pattern)
     {
         return

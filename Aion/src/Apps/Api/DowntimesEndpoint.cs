@@ -5,7 +5,6 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Aion.Core.Downtimes;
 using Aion.Data;
-using Aion.Util.Serilog;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -39,20 +38,22 @@ public static class DowntimesEndpoint
             downtimes = await request.Operation.Where(FilePattern.Any);
         }
 
+        var now = DateTimeOffset.UtcNow;
         return Results.Ok(new
         {
             Downtimes =
                 from downtime in downtimes
-                orderby downtime.EndsOnUtc descending, downtime.Duration descending
+                let state = downtime.StateAt(now)
+                orderby downtime.When.EndsAt descending, downtime.When.Duration descending
                 select new
                 {
                     Workflow = downtime.Name,
-                    downtime.SearchPattern,
-                    StartsOn = downtime.StartsOnUtc.ToLocalTime(),
-                    EndsOn = downtime.EndsOnUtc.ToLocalTime(),
-                    downtime.Duration,
-                    downtime.Remaining,
-                    Status = downtime.Status.ToString()
+                    downtime.MatchedBy,
+                    StartsAt = downtime.When.StartsAt.ToLocalTime().DateTime,
+                    EndsAt = downtime.When.EndsAt.ToLocalTime().DateTime,
+                    downtime.When.Duration,
+                    state.Remaining,
+                    Status = state.Status.ToString()
                 },
             Errors =
                 from e in logEvents
@@ -66,7 +67,7 @@ public static class DowntimesEndpoint
 
     private static async Task<IResult> Start([AsParameters] DowntimeRequest<SetDowntimes> request, [FromBody] DowntimeStartBody body)
     {
-        var downtime = body.ToWorkflowDowntime();
+        var downtime = body.ToDowntime();
         var subscription =
             request.ObservableSink
                 .ForCurrentTrace()
@@ -78,47 +79,56 @@ public static class DowntimesEndpoint
             await request.Operation.Where(FilePattern.Parse(body.Pattern), downtime);
         }
 
+        var state = downtime.StateAt(DateTimeOffset.UtcNow);
         return Results.Accepted($"/api/downtimes", new
         {
             Downtime = new
             {
-                StartsOn = downtime.StartsOnUtc.ToLocalTime(),
-                EndsOn = downtime.EndsOnUtc.ToLocalTime(),
-                downtime.Duration,
-                downtime.Remaining,
-                Status = downtime.Status.ToString()
+                StartsAt = downtime.When.StartsAt.ToLocalTime().DateTime,
+                EndsAt = downtime.When.EndsAt.ToLocalTime().DateTime,
+                downtime.When.Duration,
+                state.Remaining,
+                Status = state.Status.ToString()
             },
-            Locks =
+            Workflows =
                 from e in logEvents
                 select new
                 {
-                    Workflow = e.Scalar<string>("workflow.name"),
+                    Name = e.Scalar<string>("workflow.name"),
                     Error = e.Exception?.Message
                 }
         });
     }
 
-    private static async Task<IResult> EndNow([AsParameters] DowntimeRequest<EndDowntime> request, [FromBody] DowntimeEndNowBody? body)
+    private static async Task<IResult> EndNow([AsParameters] DowntimeRequest<EndDowntimes> request, [FromBody] DowntimeEndNowBody? body)
     {
-        var downtimes = await request.Operation.Where(FilePattern.Parse(body?.Pattern));
+        var subscription =
+            request.ObservableSink
+                .ForCurrentTrace()
+                .Where(e => e.LoggerIs<EndDowntimes>() && e.ScalarExists("workflow.name"))
+                .SubscribeBuffer(out var logEvents);
+
+        using (subscription)
+        {
+            await request.Operation.Where(FilePattern.Parse(body?.Pattern));
+        }
+
         return Results.Ok(new
         {
-            pattern = body?.Pattern,
-            downtimes =
-                from downtime in downtimes
-                orderby downtime.Remaining descending, downtime.Duration descending
+            Pattern = body?.Pattern,
+            Workflows =
+                from e in logEvents
                 select new
                 {
-                    downtime.SearchPattern,
-                    StartsOn = downtime.StartsOnUtc.ToLocalTime(),
-                    EndsOn = downtime.EndsOnUtc.ToLocalTime(),
-                    downtime.Duration,
+                    Name = e.Scalar<string>("workflow.name"),
+                    Error = e.Exception?.Message
                 }
         });
     }
 }
 
-public readonly record struct DowntimeRequest<TOperation>(
+public readonly record struct DowntimeRequest<TOperation>
+(
     TOperation Operation,
     ObservableSink ObservableSink
 ) where TOperation : class;
@@ -127,23 +137,26 @@ public record DowntimeStartBody
 {
     public string Pattern { get; init; } = null!;
     public TimeSpan? Wait { get; init; }
-    public DateTime? StartsOn { get; init; }
+    public DateTimeOffset? StartsAt { get; init; }
     public TimeSpan? Duration { get; init; }
-    public DateTime? EndsOn { get; init; }
+    public DateTimeOffset? EndsAt { get; init; }
 
-    public Downtime ToWorkflowDowntime()
+    public Downtime ToDowntime()
     {
-        var startsOnUtc =
-            StartsOn?.ToUniversalTime()
-            ?? DateTimeOffset.UtcNow + Wait
-            ?? throw new DowntimeMustSpecifyStart();
+        var now = DateTimeOffset.Now;
+        var startsAt =
+            StartsAt
+            ?? now + Wait
+            ?? throw new DowntimeWithoutStart();
 
-        var endsOnUtc =
-            EndsOn?.ToUniversalTime()
-            ?? startsOnUtc + Duration
-            ?? throw new DowntimeMustSpecifyEnd();
+        var endsAt =
+            EndsAt
+            ?? startsAt + Duration
+            ?? throw new DowntimeWithoutEnd();
 
-        return Downtime.At(Pattern, startsOnUtc, endsOnUtc);
+        if (endsAt < now) throw new DowntimeDoesNotEndInTheFuture();
+
+        return Downtime.At(Pattern, startsAt, endsAt);
     }
 }
 

@@ -1,8 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Reactive.Linq;
 using Aion.Data.Configs;
-using Aion.Util.Serilog;
 using Aion.Util.Specs;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;

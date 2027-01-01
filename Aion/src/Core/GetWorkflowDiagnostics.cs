@@ -7,13 +7,13 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using Aion.Data;
 using Aion.Util.Quartz;
-using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Serilog.Events;
 using Wiretap.Core;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
+using Wiretap.Extensions.Serilog.Util;
 
 namespace Aion.Core;
 

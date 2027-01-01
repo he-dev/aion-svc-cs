@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Aion.Apps.Daemon;
 using Aion.Core;
 using Aion.Data;
-using Aion.Util.Serilog;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

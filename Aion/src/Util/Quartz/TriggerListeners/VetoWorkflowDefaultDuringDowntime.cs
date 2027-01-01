@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +20,7 @@ public class VetoWorkflowDefaultDuringDowntime
     LockRepository lockRepository,
     SearchRepository searchRepository,
     LoadFile loadFile,
+    DeleteFile deleteFile,
     IMemoryCache cache
 ) : ITriggerListener
 {
@@ -41,14 +41,14 @@ public class VetoWorkflowDefaultDuringDowntime
             var input = context.GetInput<WorkflowDefaultInput>() ?? throw new InvalidOperationException($"Trigger {trigger.Key} is missing its input.");
             downtimePath = searchRepository.ForDowntime(input.WorkflowName);
 
-            // meta: Missing locks are normal. File.Exists would also conceal access failures.
+            // meta: Missing downtime files are normal. File.Exists would also conceal access failures.
             _ = File.GetAttributes(downtimePath.Full);
             downtime = await loadFile.FromRepository<Downtime>(downtimePath);
-            if (!downtime.IsValid)
+            if (!downtime.When.IsValid)
             {
                 logger.Wired.Tick.LogError(
                     "Downtime for {workflow.name} has an invalid interval from {downtime.start} to {downtime.end}",
-                    Wired.FromScope, downtime.StartsOnUtc, downtime.EndsOnUtc);
+                    Wired.FromScope, downtime.When.StartsAt, downtime.When.EndsAt);
             }
         }
         catch (FileNotFoundException)
@@ -62,9 +62,9 @@ public class VetoWorkflowDefaultDuringDowntime
             logger.Wired.Tick.LogError(e, "Downtime for {workflow.name} is unreadable", Wired.FromScope);
         }
 
-        if (downtime is { IsValid: true })
+        if (downtime is { When.IsValid: true })
         {
-            cache.Set(trigger.Key, downtime, downtime.EndsOnUtc);
+            cache.Set(trigger.Key, downtime, downtime.When.EndsAt);
             logger.Wired.Tick.LogDebug("Cache for {workflow.name} now contains the latest downtime", Wired.FromScope);
         }
         else
@@ -82,15 +82,16 @@ public class VetoWorkflowDefaultDuringDowntime
             }
         }
 
-        switch (downtime.Status)
+        var state = downtime.StateAt(DateTimeOffset.UtcNow);
+        switch (state.Status)
         {
-            case WorkflowDowntimeStatus.Expired:
+            case DowntimeStatus.Expired:
                 cache.Remove(trigger.Key);
                 if (downtimePath is not null)
                 {
                     try
                     {
-                        File.Delete(downtimePath.Full);
+                        deleteFile.FromRepository(downtimePath);
                         logger.Wired.Tick.LogDebug("Expired downtime for {workflow.name} has been removed", Wired.FromScope);
                     }
                     catch (Exception e)
@@ -102,16 +103,16 @@ public class VetoWorkflowDefaultDuringDowntime
                 logger.Wired.Halt.LogInformation("Veto workflow {workflow.name} - {activity.event:l}: downtime has expired", Wired.FromScope, Wired.FromScope);
                 return false;
 
-            case WorkflowDowntimeStatus.Pending:
-                logger.Wired.Halt.LogWarning("Veto workflow {workflow.name} - {activity.event:l}: downtime starts in {downtime.until_start} at {downtime.start}", Wired.FromScope, Wired.FromScope, downtime.UntilStart, downtime.StartsOnUtc.ToLocalTime());
+            case DowntimeStatus.Pending:
+                logger.Wired.Halt.LogWarning("Veto workflow {workflow.name} - {activity.event:l}: downtime starts in {downtime.until_start} at {downtime.start}", Wired.FromScope, Wired.FromScope, state.UntilStart, downtime.When.StartsAt);
                 return false;
 
-            case WorkflowDowntimeStatus.Ongoing:
-                logger.Wired.Okay.LogWarning("Veto workflow {workflow.name} - {activity.event:l}: downtime ends in {downtime.remaining} at {downtime.end}", Wired.FromScope, Wired.FromScope, downtime.Remaining, downtime.EndsOnUtc.ToLocalTime());
+            case DowntimeStatus.Ongoing:
+                logger.Wired.Okay.LogWarning("Veto workflow {workflow.name} - {activity.event:l}: downtime ends in {downtime.remaining} at {downtime.end}", Wired.FromScope, Wired.FromScope, state.Remaining, downtime.When.EndsAt);
                 return true;
 
             default:
-                throw new ArgumentOutOfRangeException(nameof(downtime.Status));
+                throw new ArgumentOutOfRangeException(nameof(state.Status));
         }
     }
 

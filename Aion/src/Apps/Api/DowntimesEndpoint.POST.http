@@ -16,8 +16,8 @@ Content-Type: application/json
 
 {
   "pattern": "hallo-npc-lite",
-  "startsOn": "2026-01-26T10:20:00",
-  "endsOn": "2026-01-26T10:10:00"
+  "startsAt": "2026-01-26T10:20:00",
+  "endsAt": "2026-01-26T10:10:00"
 }
 
 ### Ends the downtime.

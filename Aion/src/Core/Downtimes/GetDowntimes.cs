@@ -42,14 +42,14 @@ public class GetDowntimes
             {
                 switch (await loadFile.FromRepository<Downtime>(path))
                 {
-                    case { IsValid: true } downtime:
+                    case { When.IsValid: true } downtime:
                         downtimes.Add(downtime with { Name = path.Name });
                         break;
 
                     case { } downtime:
                         logger.Wired.Tick.LogError(
                             "Downtime for {workflow.name} has an invalid interval from {downtime.start} to {downtime.end}",
-                            path.Name, downtime.StartsOnUtc, downtime.EndsOnUtc);
+                            path.Name, downtime.When.StartsAt, downtime.When.EndsAt);
                         break;
                 }
             }

@@ -2,7 +2,6 @@
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Aion.Data;
-using Aion.Util.Serilog;
 using Microsoft.Extensions.Logging;
 using Serilog.Events;
 using Wiretap.Core;
@@ -56,7 +55,7 @@ public class SetDowntimes
 
                     logger.Wired.Tick.LogInformation(
                         "Downtime for {workflow.name} starts at {downtime.start} and ends at {downtime.end}",
-                        workflowPath.Name, downtime.StartsOnUtc.ToLocalTime(), downtime.EndsOnUtc.ToLocalTime());
+                        workflowPath.Name, downtime.When.StartsAt, downtime.When.EndsAt);
                 }
                 catch (Exception e)
                 {

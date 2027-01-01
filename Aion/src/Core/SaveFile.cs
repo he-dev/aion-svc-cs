@@ -46,7 +46,7 @@ public class SaveFile
     {
         switch (path.Extension.ToLowerInvariant())
         {
-            case ".json" or ".lock":
+            case ".json" or ".down":
                 logger.Wired.Tick.LogDebug("The file format for {file.path} is {file.format}", path.Relative.Value, "JSON");
 
                 // note: If the file already exists, opening it for writing would immediately truncate it.

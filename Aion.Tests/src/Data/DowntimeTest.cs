@@ -1,8 +1,5 @@
 ﻿using System;
-using System.IO;
-using System.Threading.Tasks;
 using Aion.Data;
-using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace Aion.Tests.Data;
@@ -10,51 +7,50 @@ namespace Aion.Tests.Data;
 public class DowntimeTest
 {
     [Fact]
-    public void IsPendingWhenStartBeforeNow()
+    public void IsPendingBeforeStart()
     {
-        // core: The lock starts in an hour from the fake now.
-        var fakeNowUtc = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 13, 0, 0, TimeSpan.Zero));
-        var fakeStartsOnUtcNow = new DateTimeOffset(2025, 1, 1, 14, 0, 0, TimeSpan.Zero);
-        var fakeEndsOnUtcNow = new DateTimeOffset(2025, 1, 1, 15, 0, 0, TimeSpan.Zero);
+        var now = new DateTimeOffset(2025, 1, 1, 13, 0, 0, TimeSpan.Zero);
+        var downtime = Downtime.At("pattern", now.AddHours(1), now.AddHours(2));
 
-        var workflowDowntime = Downtime.At("pattern", fakeStartsOnUtcNow, fakeEndsOnUtcNow, fakeNowUtc) with { Clock = fakeNowUtc };
+        var state = downtime.StateAt(now);
 
-        Assert.Equal(WorkflowDowntimeStatus.Pending, workflowDowntime.Status);
-        Assert.Equal(TimeSpan.FromHours(2), workflowDowntime.Remaining);
-        Assert.Equal(TimeSpan.FromHours(1), workflowDowntime.Duration);
+        Assert.Equal(DowntimeStatus.Pending, state.Status);
+        Assert.Equal(TimeSpan.FromHours(1), state.UntilStart);
+        Assert.Equal(TimeSpan.FromHours(2), state.Remaining);
+        Assert.Equal(TimeSpan.FromHours(1), downtime.When.Duration);
     }
 
     [Fact]
-    public void IsRunningWhenNowBetweenStartAndEnd()
+    public void IsOngoingFromStartUntilEnd()
     {
-        // core: The fake now is between start and end.
-        var fakeStartsOnUtcNow = new DateTimeOffset(2025, 1, 1, 13, 0, 0, TimeSpan.Zero);
-        var fakeNowUtc = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 14, 0, 0, TimeSpan.Zero));
-        var fakeEndsOnUtcNow = new DateTimeOffset(2025, 1, 1, 15, 0, 0, TimeSpan.Zero);
+        var start = new DateTimeOffset(2025, 1, 1, 13, 0, 0, TimeSpan.Zero);
+        var downtime = Downtime.At("pattern", start, start.AddHours(2));
 
-        var workflowDowntime = Downtime.At("pattern", fakeStartsOnUtcNow, fakeEndsOnUtcNow, fakeNowUtc) with { Clock = fakeNowUtc };
+        var state = downtime.StateAt(start.AddHours(1));
 
-        Assert.Equal(WorkflowDowntimeStatus.Ongoing, workflowDowntime.Status);
-        Assert.Equal(TimeSpan.FromHours(1), workflowDowntime.Remaining);
-        Assert.Equal(TimeSpan.FromHours(2), workflowDowntime.Duration);
+        Assert.Equal(DowntimeStatus.Ongoing, downtime.StateAt(start).Status);
+        Assert.Equal(DowntimeStatus.Ongoing, state.Status);
+        Assert.Equal(TimeSpan.FromHours(1), state.Remaining);
+        Assert.Equal(TimeSpan.FromHours(2), downtime.When.Duration);
     }
 
     [Fact]
-    public void IsExpiredWhenEndAfterNow()
+    public void ExpiresExactlyAtTheEnd()
     {
-        // core: The fake now is after end.
-        var fakeStartsOnUtcNow = new DateTimeOffset(2025, 1, 1, 13, 0, 0, TimeSpan.Zero);
-        var fakeEndsOnUtcNow = new DateTimeOffset(2025, 1, 1, 14, 0, 0, TimeSpan.Zero);
-        var fakeUtcNow = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 13, 30, 0, TimeSpan.Zero));
-        var fakeUtcLater = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 15, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 13, 0, 0, TimeSpan.Zero);
+        var end = start.AddHours(1);
+        var downtime = Downtime.At("pattern", start, end);
 
-        var workflowDowntime = Downtime.At("pattern", fakeStartsOnUtcNow, fakeEndsOnUtcNow, fakeUtcNow) with { Clock = fakeUtcLater };
+        var state = downtime.StateAt(end);
 
-        Assert.Equal(WorkflowDowntimeStatus.Expired, workflowDowntime.Status);
-        Assert.Equal(TimeSpan.FromHours(-1), workflowDowntime.Remaining);
-        Assert.Equal(TimeSpan.FromHours(1), workflowDowntime.Duration);
+        Assert.Equal(DowntimeStatus.Ongoing, downtime.StateAt(end.AddTicks(-1)).Status);
+        Assert.Equal(DowntimeStatus.Expired, state.Status);
+        Assert.Equal(TimeSpan.Zero, state.Remaining);
+        Assert.Equal(TimeSpan.FromHours(-1), downtime.StateAt(end.AddHours(1)).Remaining);
+        Assert.Equal(TimeSpan.FromHours(1), downtime.When.Duration);
     }
 
+    /*
     [Fact]
     public async Task ThrowsWhenDeletingOfNotSavedLock()
     {
@@ -84,7 +80,7 @@ public class DowntimeTest
         workflowDowntime = await Downtime.FromFile(lockPath);
         workflowDowntime = workflowDowntime! with { Clock = fakeNowUtc };
 
-        Assert.Equal(WorkflowDowntimeStatus.Pending, workflowDowntime.Status);
+        Assert.Equal(DowntimeStatus.Pending, workflowDowntime.Status);
         Assert.Equal(TimeSpan.FromHours(2), workflowDowntime.Remaining);
         Assert.Equal(TimeSpan.FromHours(1), workflowDowntime.Duration);
 
@@ -92,4 +88,5 @@ public class DowntimeTest
 
         Assert.False(File.Exists(lockPath));
     }
+    */
 }

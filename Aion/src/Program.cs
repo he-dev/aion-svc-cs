@@ -112,8 +112,9 @@ builder.Services.AddSingleton<SubscribeWorkflowLogger>();
 builder.Services.AddSingleton<GetDowntimes>();
 builder.Services.AddSingleton<LockRepository>();
 builder.Services.AddSingleton<SaveFile>();
+builder.Services.AddSingleton<DeleteFile>();
 builder.Services.AddSingleton<SetDowntimes>();
-builder.Services.AddSingleton<EndDowntime>();
+builder.Services.AddSingleton<EndDowntimes>();
 
 // meta: Quartz roots each firing in a new trace, but only creates the activity when someone listens.
 // Request propagation alone so Wiretap and external processes share that trace without an exporter.

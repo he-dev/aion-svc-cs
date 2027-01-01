@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
+using Wiretap.Extensions.Serilog.Util;
 using Wiretap.Util;
 
 namespace Aion.Core;
