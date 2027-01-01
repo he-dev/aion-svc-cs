@@ -1,11 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Reactive.Linq;
-using Aion.Core.Specs;
 using Aion.Data.Configs;
 using Aion.Util.Serilog;
+using Aion.Util.Specs;
 using Microsoft.Extensions.Logging;
-using Serilog.Events;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Extensions.Serilog.Core;
@@ -33,7 +32,7 @@ public class InspectWorkflow
         using var unsubscribe =
             observableSink
                 .ForCurrentTrace()
-                .Where(e => e.Level >= LogEventLevel.Error)
+                .Where(e => e.ScalarExists("config.issue"))
                 .SubscribeBuffer(out var errors);
 
         foreach (var spec in configSpecs)
@@ -41,11 +40,22 @@ public class InspectWorkflow
             spec.LogErrorsIn(workflow);
         }
 
-        logger.Wired.Okay.LogInformation
-        (
-            "Inspect workflow config {config.name} - {activity.event:l}: issues={config.issue_count}",
-            Wired.FromScope, Wired.FromScope, errors.Count
-        );
+        if (errors.Count > 0)
+        {
+            logger.Wired.Okay.LogError
+            (
+                "Inspect workflow config {config.name} - {activity.event:l}: issues={config.issue_count}",
+                Wired.FromScope, Wired.FromScope, errors.Count
+            );
+        }
+        else
+        {
+            logger.Wired.Okay.LogInformation
+            (
+                "Inspect workflow config {config.name} - {activity.event:l}: issues={config.issue_count}",
+                Wired.FromScope, Wired.FromScope, errors.Count
+            );
+        }
 
         return errors.Count;
     }
@@ -61,7 +71,7 @@ public class InspectWorkflow
         using var unsubscribe =
             observableSink
                 .ForCurrentTrace()
-                .Where(e => e.Level >= LogEventLevel.Error)
+                .Where(e => e.ScalarExists("config.issue"))
                 .SubscribeBuffer(out var errors);
 
         foreach (var spec in defaultSpecs)
@@ -69,11 +79,22 @@ public class InspectWorkflow
             spec.LogErrorsIn(defaults);
         }
 
-        logger.Wired.Okay.LogInformation
-        (
-            "Inspect workflow defaults {config.name} - {activity.event:l}: issues={config.issue_count}",
-            Wired.FromScope, Wired.FromScope, errors.Count
-        );
+        if (errors.Count > 0)
+        {
+            logger.Wired.Okay.LogError
+            (
+                "Inspect workflow defaults {config.name} - {activity.event:l}: issues={config.issue_count}",
+                Wired.FromScope, Wired.FromScope, errors.Count
+            );
+        }
+        else
+        {
+            logger.Wired.Okay.LogInformation
+            (
+                "Inspect workflow defaults {config.name} - {activity.event:l}: issues={config.issue_count}",
+                Wired.FromScope, Wired.FromScope, errors.Count
+            );
+        }
 
         return errors.Count;
     }

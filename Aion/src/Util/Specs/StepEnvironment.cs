@@ -6,7 +6,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Specs;
+namespace Aion.Util.Specs;
 
 public sealed class StepEnvironment(ILogger<StepEnvironment> logger) : ISpec<StepConfig>
 {
@@ -20,7 +20,7 @@ public sealed class StepEnvironment(ILogger<StepEnvironment> logger) : ISpec<Ste
         {
             logger.Wired.Tick.LogError
             (
-                "{config.step.issue:l} {config.step.environment.names} in step {config.step.name} of config {config.name}",
+                "{config.issue:l} {config.step.environment.names} in step {config.step.name} of config {config.name}",
                 "Duplicate environment variable names", names.ToArray(), Wired.FromScope, Wired.FromScope
             );
         }
@@ -31,7 +31,7 @@ public sealed class StepEnvironment(ILogger<StepEnvironment> logger) : ISpec<Ste
             {
                 logger.Wired.Tick.LogError
                 (
-                    "{config.step.issue:l} for {config.step.environment.name} in step {config.step.name} of config {config.name}",
+                    "{config.issue:l} for {config.step.environment.name} in step {config.step.name} of config {config.name}",
                     "Empty environment variable value", key, Wired.FromScope, Wired.FromScope
                 );
             }

@@ -6,7 +6,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Specs;
+namespace Aion.Util.Specs;
 
 public sealed class WorkflowCron(ILogger<WorkflowCron> logger) : ISpec<WorkflowConfig>
 {

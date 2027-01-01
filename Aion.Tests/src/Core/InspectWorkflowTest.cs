@@ -1,14 +1,12 @@
-﻿using System.Linq;
-using Aion.Core;
+﻿using Aion.Core;
 using Aion.Data.Configs;
-using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 using Xunit;
 
-namespace Aion.Tests.Util;
+namespace Aion.Tests.Core;
 
 public class InspectWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {

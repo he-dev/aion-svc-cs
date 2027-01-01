@@ -24,7 +24,7 @@ public class SearchRepository
     private static readonly ImmutableArray<string> WorkflowExtensions = [".json", ".yaml", ".yml"];
 
     /// <summary>Returns unambiguous workflows matching the pattern, excluding inherited defaults.</summary>
-    public IImmutableList<RepositoryFilePath> ForWorkflows(WorkflowPattern pattern)
+    public IImmutableList<RepositoryFilePath> ForWorkflows(FilePattern pattern)
     {
         using var scope = logger.BeginScopeAbout(Code.CallerOf<SearchRepository>(), [ActivityStory.Baseline, ("workflow.pattern", pattern.Value)]);
         logger.Wired.Init.LogDebug("Search repository for workflows like {workflow.pattern} - {activity.event:l}", Wired.FromScope, Wired.FromScope);
@@ -100,7 +100,7 @@ public class SearchRepository
         new(Path.Join(schedulerOptions.Value.Repository.Path, "workflows"), workflowName + Downtime.FileExtension);
 
     /// <summary>Returns the existing lock files alongside matching workflows.</summary>
-    public IImmutableList<RepositoryFilePath> ForDowntimes(WorkflowPattern pattern)
+    public IImmutableList<RepositoryFilePath> ForDowntimes(FilePattern pattern)
     {
         return
             ForWorkflows(pattern)

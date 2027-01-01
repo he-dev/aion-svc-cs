@@ -1,4 +1,4 @@
-namespace Aion.Core.Specs;
+namespace Aion.Util.Specs;
 
 public interface ISpec<in T>
 {

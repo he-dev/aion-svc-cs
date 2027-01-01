@@ -1,10 +1,9 @@
-using System;
 using Aion.Data;
 using Xunit;
 
 namespace Aion.Tests.Data;
 
-public class WorkflowPatternTest
+public class FilePatternTest
 {
     [Theory]
     [InlineData("**")]
@@ -13,6 +12,6 @@ public class WorkflowPatternTest
     [InlineData(@"example-dir\**")]
     public void RejectsDirectoryPatterns(string pattern)
     {
-        Assert.Throws<ArgumentException>(() => WorkflowPattern.Parse(pattern));
+        Assert.Throws<FilePatternWithoutFileName>(() => FilePattern.Parse(pattern));
     }
 }

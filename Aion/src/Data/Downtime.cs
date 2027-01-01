@@ -193,13 +193,13 @@ public class DowntimeNull(string path) : DowntimeIssue($"The '{path}' is not a v
 public class DowntimeCorrupted(string path) : DowntimeIssue($"The checksum for '{path}' does not match the timestamps.");
 
 public class DowntimeMustSpecifyStart()
-    : DataConstraintException("A downtime must specify either a start time or a wait time.");
+    : DataException("A downtime must specify either a start time or a wait time.");
 
 public class DowntimeMustSpecifyEnd()
-    : DataConstraintException("A downtime must specify either an end time or a duration.");
+    : DataException("A downtime must specify either an end time or a duration.");
 
 public class DowntimeMustStartBeforeItEnds()
-    : DataConstraintException("A downtime must not start after it ends.");
+    : DataException("A downtime must not start after it ends.");
 
 public class DowntimeMustEndInTheFuture()
-    : DataConstraintException("A downtime must end in the future.");
+    : DataException("A downtime must end in the future.");

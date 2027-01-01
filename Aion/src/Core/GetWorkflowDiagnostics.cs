@@ -28,7 +28,7 @@ public class GetWorkflowDiagnostics
 {
     public async IAsyncEnumerable<WorkflowDiagnostics> Where
     (
-        WorkflowPattern workflowPattern,
+        FilePattern filePattern,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
@@ -39,7 +39,7 @@ public class GetWorkflowDiagnostics
         var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
         var jobKeys = await scheduler.GetJobKeys(groupMatcher, cancellationToken);
 
-        foreach (var workflowPath in searchRepository.ForWorkflows(workflowPattern))
+        foreach (var workflowPath in searchRepository.ForWorkflows(filePattern))
         {
             var logEvents = new LogEventBuffer();
             using var unsubscribe = observableSink.ForCurrentTrace().Where(e => e.Level >= LogEventLevel.Information).Subscribe(logEvents);

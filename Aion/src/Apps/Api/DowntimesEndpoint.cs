@@ -36,7 +36,7 @@ public static class DowntimesEndpoint
         IImmutableList<Downtime> downtimes;
         using (subscription)
         {
-            downtimes = await request.Operation.Where(WorkflowPattern.Any);
+            downtimes = await request.Operation.Where(FilePattern.Any);
         }
 
         return Results.Ok(new
@@ -75,7 +75,7 @@ public static class DowntimesEndpoint
 
         using (subscription)
         {
-            await request.Operation.Where(WorkflowPattern.Parse(body.Pattern), downtime);
+            await request.Operation.Where(FilePattern.Parse(body.Pattern), downtime);
         }
 
         return Results.Accepted($"/api/downtimes", new
@@ -100,7 +100,7 @@ public static class DowntimesEndpoint
 
     private static async Task<IResult> EndNow([AsParameters] DowntimeRequest<EndDowntime> request, [FromBody] DowntimeEndNowBody? body)
     {
-        var downtimes = await request.Operation.Where(WorkflowPattern.Parse(body?.Pattern));
+        var downtimes = await request.Operation.Where(FilePattern.Parse(body?.Pattern));
         return Results.Ok(new
         {
             pattern = body?.Pattern,

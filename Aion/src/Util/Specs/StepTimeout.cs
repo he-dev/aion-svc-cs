@@ -5,7 +5,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Specs;
+namespace Aion.Util.Specs;
 
 public sealed class StepTimeout(ILogger<StepTimeout> logger) : ISpec<StepConfig>
 {
@@ -16,7 +16,7 @@ public sealed class StepTimeout(ILogger<StepTimeout> logger) : ISpec<StepConfig>
         {
             logger.Wired.Tick.LogError
             (
-                "{config.step.issue:l} {config.step.timeout} in step {config.step.name} of config {config.name}. Expected a positive or infinite timeout.",
+                "{config.issue:l} {config.step.timeout} in step {config.step.name} of config {config.name}. Expected a positive or infinite timeout.",
                 "Invalid timeout", step.Timeout, Wired.FromScope, Wired.FromScope
             );
         }

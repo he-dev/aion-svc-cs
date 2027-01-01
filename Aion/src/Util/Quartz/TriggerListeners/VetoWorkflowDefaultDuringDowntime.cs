@@ -18,7 +18,7 @@ namespace Aion.Util.Quartz.TriggerListeners;
 public class VetoWorkflowDefaultDuringDowntime
 (
     ILogger<VetoWorkflowDefaultDuringDowntime> logger,
-    LockWorkflowRepository lockWorkflowRepository,
+    LockRepository lockRepository,
     SearchRepository searchRepository,
     LoadFile loadFile,
     IMemoryCache cache
@@ -32,7 +32,7 @@ public class VetoWorkflowDefaultDuringDowntime
             ("workflow.name", trigger.Key.Name)
         ]);
 
-        using var repositoryLock = await lockWorkflowRepository.Exclusively();
+        using var repositoryLock = await lockRepository.Exclusively();
 
         Downtime? downtime = null;
         RepositoryFilePath? downtimePath = null;

@@ -15,7 +15,7 @@ using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
-namespace Aion.Tests.Core;
+namespace Aion.Tests.Apps.Daemon;
 
 public class JobTracingTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {

@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Util;
-using WorkflowPattern = Aion.Data.WorkflowPattern;
 
 namespace Aion.Apps.Api;
 
@@ -34,18 +33,18 @@ public static class WorkflowsEndpoint
     {
         if (path is not null)
         {
-            var workflow = await getWorkflowDiagnostics.Where(WorkflowPattern.Exact(path)).SingleOrDefaultAsync();
+            var workflow = await getWorkflowDiagnostics.Where(FilePattern.Exact(path)).SingleOrDefaultAsync();
             return workflow is null ? Results.NotFound() : Results.Ok(workflow);
         }
 
-        var workflows = await getWorkflowDiagnostics.Where(WorkflowPattern.Parse(body?.Pattern)).ToListAsync();
+        var workflows = await getWorkflowDiagnostics.Where(FilePattern.Parse(body?.Pattern)).ToListAsync();
         return Results.Ok(workflows);
     }
 
     private static async Task<IResult> StartNow([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartNowBody body)
     {
         using var unsubscribe = parameters.ObservableSink.ForCurrentTrace().Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
-        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
+        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(FilePattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow,
             Steps = body.Steps
@@ -57,7 +56,7 @@ public static class WorkflowsEndpoint
     private static async Task<IResult> StartIn([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartInBody body)
     {
         using var unsubscribe = parameters.ObservableSink.ForCurrentTrace().SubscribeBuffer(out var logEvents);
-        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
+        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(FilePattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = DateTimeOffset.UtcNow + body.Wait,
             Steps = body.Steps
@@ -69,7 +68,7 @@ public static class WorkflowsEndpoint
     private static async Task<IResult> StartAt([AsParameters] ScheduleRequest parameters, [FromBody] WorkflowStartAtBody body)
     {
         using var unsubscribe = parameters.ObservableSink.ForCurrentTrace().Where(e => e.LoggerIs<ScheduleWorkflow>()).SubscribeBuffer(out var logEvents);
-        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(WorkflowPattern.Parse(body.Pattern), new WorkflowOverride
+        await parameters.ScheduleWorkflow.Custom<WorkflowCustomJob>(FilePattern.Parse(body.Pattern), new WorkflowOverride
         {
             StartAt = body.WhenUtc,
             Steps = body.Steps
@@ -88,7 +87,7 @@ public static class WorkflowsEndpoint
                 .Where(e => e.Level >= LogEventLevel.Information)
                 .SubscribeBuffer(out var logEvents);
 
-        await parameters.ScheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
+        await parameters.ScheduleWorkflow.Default<WorkflowDefaultJob>(FilePattern.Any);
 
         var results = logEvents.GroupBy
         (

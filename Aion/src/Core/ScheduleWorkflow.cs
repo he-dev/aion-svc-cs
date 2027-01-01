@@ -54,11 +54,11 @@ public class ScheduleWorkflow
     ///
     /// </summary>
     /// <remarks>Logs <c>activity.branch</c>.</remarks>
-    /// <param name="workflowPattern"></param>
+    /// <param name="filePattern"></param>
     /// <typeparam name="TJob"></typeparam>
-    public async Task Default<TJob>(WorkflowPattern workflowPattern) where TJob : IJob<WorkflowDefaultInput>
+    public async Task Default<TJob>(FilePattern filePattern) where TJob : IJob<WorkflowDefaultInput>
     {
-        foreach (var workflowPath in searchRepository.ForWorkflows(workflowPattern))
+        foreach (var workflowPath in searchRepository.ForWorkflows(filePattern))
         {
             if (await loadWorkflow.Config(workflowPath) is { } workflow)
             {
@@ -133,9 +133,9 @@ public class ScheduleWorkflow
         }
     }
 
-    public async Task Custom<TJob>(WorkflowPattern workflowPattern, WorkflowOverride workflowOverride) where TJob : IJob<WorkflowCustomInput>
+    public async Task Custom<TJob>(FilePattern filePattern, WorkflowOverride workflowOverride) where TJob : IJob<WorkflowCustomInput>
     {
-        foreach (var workflowPath in searchRepository.ForWorkflows(workflowPattern))
+        foreach (var workflowPath in searchRepository.ForWorkflows(filePattern))
         {
             var trigger =
                 TriggerBuilder

@@ -5,9 +5,9 @@ using Aion.Data;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
-namespace Aion.Tests.Util;
+namespace Aion.Tests.Data;
 
-public class TestDowntime
+public class DowntimeTest
 {
     [Fact]
     public void IsPendingWhenStartBeforeNow()

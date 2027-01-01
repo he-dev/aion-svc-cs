@@ -12,21 +12,21 @@ namespace Aion.Core.Downtimes;
 public class GetDowntimes
 (
     ILogger<GetDowntimes> logger,
-    LockWorkflowRepository lockWorkflowRepository,
+    LockRepository lockRepository,
     SearchRepository searchRepository,
     LoadFile loadFile
 )
 {
-    public async Task<IImmutableList<Downtime>> Where(WorkflowPattern workflowPattern)
+    public async Task<IImmutableList<Downtime>> Where(FilePattern filePattern)
     {
         using var scope = logger.BeginScopeAbout(Code.CallerOf<GetDowntimes>(),
         [
             ActivityStory.Baseline,
-            ("workflow.pattern", workflowPattern.Value)
+            ("workflow.pattern", filePattern.Value)
         ]);
 
-        using var repositoryLock = await lockWorkflowRepository.Exclusively();
-        var paths = searchRepository.ForDowntimes(workflowPattern);
+        using var repositoryLock = await lockRepository.Exclusively();
+        var paths = searchRepository.ForDowntimes(filePattern);
         if (paths.Count == 0)
         {
             logger.Wired.Halt.LogDebug(

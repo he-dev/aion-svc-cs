@@ -40,7 +40,7 @@ public class HandleRequestException
 
         switch (exception)
         {
-            case DataConstraintException:
+            case DataException:
                 problem.Status = StatusCodes.Status400BadRequest;
                 problem.Title = "Invalid request.";
                 problem.Detail = exception.Message;

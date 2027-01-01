@@ -11,7 +11,7 @@ using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
-namespace Aion.Tests.Util;
+namespace Aion.Tests.Core;
 
 public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>, IAsyncLifetime
 {
@@ -32,7 +32,7 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
-        await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Parse("**/hello-npc.json"));
+        await scheduleWorkflow.Default<WorkflowDefaultJob>(FilePattern.Parse("**/hello-npc.json"));
 
         var logs = logEvents.WhereLogger<ScheduleWorkflow>();
         var last = logs.WhereProperty(ActivityStatus.Ended).Single();
@@ -49,14 +49,14 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
         var scheduleWorkflow = scope.ServiceProvider.GetRequiredService<ScheduleWorkflow>();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
-        await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Parse("**/hello-npc.json"));
+        await scheduleWorkflow.Default<WorkflowDefaultJob>(FilePattern.Parse("**/hello-npc.json"));
 
         var triggerKey = ScheduleWorkflow.TriggerKey(WorkflowMode.Default, "hello/hello-npc");
 
         var trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 * * * * ?", trigger.CronExpressionString);
 
-        await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Parse("**/hello-npc.yaml"));
+        await scheduleWorkflow.Default<WorkflowDefaultJob>(FilePattern.Parse("**/hello-npc.yaml"));
         trigger = Assert.IsAssignableFrom<ICronTrigger>(await Scheduler.GetTrigger(triggerKey));
         Assert.Equal("0/5 1 * * * ?", trigger.CronExpressionString);
     }
@@ -70,7 +70,7 @@ public class ScheduleWorkflowTest(TestWebApplication testApp) : IClassFixture<Te
 
         await scheduleWorkflow.Custom<WorkflowCustomJob>
         (
-            WorkflowPattern.Parse("hello/hello-npc.json"),
+            FilePattern.Parse("hello/hello-npc.json"),
             new WorkflowOverride { StartAt = DateTimeOffset.UtcNow.AddHours(1) }
         );
 

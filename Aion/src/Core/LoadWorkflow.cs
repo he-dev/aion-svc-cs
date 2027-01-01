@@ -20,7 +20,7 @@ public class LoadWorkflow
 {
     public async Task<WorkflowConfig?> Config(string name)
     {
-        return searchRepository.ForWorkflows(WorkflowPattern.Parse(name)) switch
+        return searchRepository.ForWorkflows(FilePattern.Parse(name)) switch
         {
             { Count: 1 } matches => await Config(matches.Single()),
             _ => null

@@ -2,12 +2,12 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Aion.Core;
+using Aion.Data;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
-using WorkflowPattern = Aion.Data.WorkflowPattern;
 
 namespace Aion.Apps.Daemon;
 
@@ -24,7 +24,7 @@ internal class WorkflowPollingJob
 
         try
         {
-            await scheduleWorkflow.Default<WorkflowDefaultJob>(WorkflowPattern.Any);
+            await scheduleWorkflow.Default<WorkflowDefaultJob>(FilePattern.Any);
             logger.Wired.Okay.LogInformation("Execute job {job.key} - {activity.event:l}: in {activity.duration_ms:N0} ms", Wired.FromScope, Wired.FromScope, Wired.FromScope);
         }
         catch (Exception ex)

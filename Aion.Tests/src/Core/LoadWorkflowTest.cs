@@ -2,16 +2,15 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Aion.Core;
-using Aion.Core.Specs;
 using Aion.Data;
-using Aion.Util;
+using Aion.Util.Specs;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
-namespace Aion.Tests.Util;
+namespace Aion.Tests.Core;
 
 public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {
@@ -23,7 +22,7 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
         var loadWorkflow = scope.ServiceProvider.GetRequiredService<LoadWorkflow>();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
-        var workflowPath = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-cmd")).Single();
+        var workflowPath = searchRepository.ForWorkflows(FilePattern.Parse("**/hello-cmd")).Single();
         var workflowDefault = Assert.NotNull(await loadWorkflow.ConfigDefault(workflowPath));
         Assert.Equal("one", workflowDefault.Variables["one"].GetValue<string>());
         Assert.Equal("two", workflowDefault.Variables["two"].GetValue<string>());
@@ -170,7 +169,7 @@ public class LoadWorkflowTest(TestWebApplication testApp) : IClassFixture<TestWe
         var error = Assert.Single(logEvents.WhereLogger<StepEnvironment>());
         Assert.Equal(LogEventLevel.Error, error.Level);
         Assert.Equal("trash/duplicate-environment-variable-names", error.Scalar<string>("config.name"));
-        Assert.Equal("Duplicate environment variable names", error.Scalar<string>("config.step.issue"));
+        Assert.Equal("Duplicate environment variable names", error.Scalar<string>("config.issue"));
         Assert.Equal("first", error.Scalar<string>("config.step.name"));
         Assert.Equal(0, error.Scalar<int>("config.step.index"));
         Assert.Equal(["REGION", "Region", "region"], error.Sequence<string>("config.step.environment.names").Order(StringComparer.Ordinal));

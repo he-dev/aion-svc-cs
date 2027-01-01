@@ -17,21 +17,21 @@ public class SetDowntimes
 (
     ILogger<SetDowntimes> logger,
     ObservableSink observableSink,
-    LockWorkflowRepository lockWorkflowRepository,
+    LockRepository lockRepository,
     SearchRepository searchRepository,
     SaveFile saveFile
 )
 {
-    public async Task Where(WorkflowPattern workflowPattern, Downtime downtime)
+    public async Task Where(FilePattern filePattern, Downtime downtime)
     {
         using var scope = logger.BeginScopeAbout(Code.CallerOf<SetDowntimes>(),
         [
             ActivityStory.Baseline,
-            ("workflow.pattern", workflowPattern.Value)
+            ("workflow.pattern", filePattern.Value)
         ]);
 
-        using var repositoryLock = await lockWorkflowRepository.Exclusively();
-        var workflows = searchRepository.ForWorkflows(workflowPattern);
+        using var repositoryLock = await lockRepository.Exclusively();
+        var workflows = searchRepository.ForWorkflows(filePattern);
 
         if (workflows.Count == 0)
         {

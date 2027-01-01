@@ -16,7 +16,7 @@ using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 using Xunit;
 
-namespace Aion.Tests.Core;
+namespace Aion.Tests.Apps.Daemon;
 
 public class ShutdownTest(ShutdownExecution execution) : IClassFixture<ShutdownExecution>
 {

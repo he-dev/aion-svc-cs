@@ -1,16 +1,14 @@
 ﻿using System.Linq;
 using Aion.Core;
 using Aion.Data;
-using Aion.Util;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 using Wiretap.Extensions.Serilog.Util;
 using Xunit;
 
-namespace Aion.Tests.Util;
+namespace Aion.Tests.Core;
 
 public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<TestWebApplication>
 {
@@ -19,7 +17,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
-        var results = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-cmd"));
+        var results = searchRepository.ForWorkflows(FilePattern.Parse("**/hello-cmd"));
         Assert.Equal(1, results.Count);
         Assert.Equal("hello/hello-cmd", results.Single().Name);
     }
@@ -29,7 +27,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
-        var results = searchRepository.ForWorkflows(WorkflowPattern.Parse("**/hello-npc.json"));
+        var results = searchRepository.ForWorkflows(FilePattern.Parse("**/hello-npc.json"));
         Assert.Equal(1, results.Count);
         Assert.Equal("hello/hello-npc", results.Single().Name);
     }
@@ -44,7 +42,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
         var logEvents = new LogEventBuffer();
         using var unsubscribe = forkLogging.Subscribe(logEvents);
 
-        var results = searchRepository.ForWorkflows(WorkflowPattern.Parse("trash/duplicate"));
+        var results = searchRepository.ForWorkflows(FilePattern.Parse("trash/duplicate"));
         Assert.Equal(0, results.Count);
 
         var errors = logEvents.WhereMin(LogEventLevel.Error).ToList();
@@ -63,7 +61,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
-        var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/parent/child/inherited")).Single();
+        var workflow = searchRepository.ForWorkflows(FilePattern.Parse("inheritance/parent/child/inherited")).Single();
 
         var defaults = searchRepository.ForDefaults(workflow.Directory).Select(path => path.Relative.Value).ToArray();
 
@@ -84,7 +82,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
-        var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/parent/child/overridden")).Single();
+        var workflow = searchRepository.ForWorkflows(FilePattern.Parse("inheritance/parent/child/overridden")).Single();
 
         var defaults = searchRepository.ForDefaults(workflow.Directory).Select(path => path.Relative.Value).ToArray();
 
@@ -97,7 +95,7 @@ public class SearchRepositoryTest(TestWebApplication testApp) : IClassFixture<Te
     {
         using var scope = testApp.Services.CreateScope();
         var searchRepository = scope.ServiceProvider.GetRequiredService<SearchRepository>();
-        var workflow = searchRepository.ForWorkflows(WorkflowPattern.Parse("inheritance/ambiguous/inherited")).Single();
+        var workflow = searchRepository.ForWorkflows(FilePattern.Parse("inheritance/ambiguous/inherited")).Single();
         using var unsubscribe = scope.ObservableSink.SubscribeBuffer(out var logEvents);
 
         var defaults = searchRepository.ForDefaults(workflow.Directory).Select(path => path.Relative.Value).ToArray();

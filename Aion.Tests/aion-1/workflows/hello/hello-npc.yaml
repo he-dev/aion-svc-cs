@@ -1,7 +1,8 @@
 enabled: true
 cron: "0/5 1 * * * ?"
 steps:
-  - enabled: true
+  - name: run-npc
+    enabled: true
     fileName: "{{ Workflow.NpcExe }}"
     arguments:
       - "--scheduler {{ Scheduler.Name }}"

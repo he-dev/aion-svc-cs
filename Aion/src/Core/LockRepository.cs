@@ -9,14 +9,14 @@ using Wiretap.Util;
 
 namespace Aion.Core;
 
-public sealed class LockWorkflowRepository(ILogger<LockWorkflowRepository> logger)
+public sealed class LockRepository(ILogger<LockRepository> logger)
 {
     private static readonly SemaphoreSlim Semaphore = new(1, 1);
 
     /// <summary>Grants exclusive access until the caller disposes the returned scope.</summary>
     public async ValueTask<IDisposable> Exclusively()
     {
-        using var about = logger.BeginScopeAbout(Code.CallerOf<LockWorkflowRepository>());
+        using var about = logger.BeginScopeAbout(Code.CallerOf<LockRepository>());
         logger.Wired.Init.LogDebug("Waiting for exclusive workflow repository access - {activity.event:l}", Wired.FromScope);
 
         var requested = Stopwatch.GetTimestamp();
@@ -34,7 +34,7 @@ public sealed class LockWorkflowRepository(ILogger<LockWorkflowRepository> logge
         }
     }
 
-    private sealed class Scope(ILogger<LockWorkflowRepository> logger, long acquired) : IDisposable
+    private sealed class Scope(ILogger<LockRepository> logger, long acquired) : IDisposable
     {
         private int _disposed;
 

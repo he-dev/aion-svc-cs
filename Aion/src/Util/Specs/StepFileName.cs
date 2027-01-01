@@ -4,7 +4,7 @@ using Wiretap.Core;
 using Wiretap.Data;
 using Wiretap.Util;
 
-namespace Aion.Core.Specs;
+namespace Aion.Util.Specs;
 
 public sealed class StepFileName(ILogger<StepFileName> logger) : ISpec<StepConfig>
 {
@@ -15,7 +15,7 @@ public sealed class StepFileName(ILogger<StepFileName> logger) : ISpec<StepConfi
         {
             logger.Wired.Tick.LogError
             (
-                "{config.step.issue:l} in step {config.step.name} of config {config.name}",
+                "{config.issue:l} in step {config.step.name} of config {config.name}",
                 "Missing file name", Wired.FromScope, Wired.FromScope
             );
         }

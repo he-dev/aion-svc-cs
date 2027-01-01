@@ -4,6 +4,7 @@
   "Logger": null,
   "Steps": [
     {
+      "Name": "run-npc",
       "Enabled": true,
       "FileName": "{{ Workflow.NpcExe }}",
       "Arguments": [
